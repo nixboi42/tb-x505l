@@ -1,0 +1,12 @@
+Reviewed DTB copied byte-for-byte from /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/dtb/sdm429-lenovo-tbx505x.dtb
+SHA256 4eeb4cce8d3c4e4614e2b282240229adfdd4d7e5c92df5334b38d751ba2d634d
+DTC decompilation completed; raw output is reviewed-dtb.dts. Warnings are in dtc-warnings.txt; no DTB mutation was made.
+Root model: Lenovo Tab M10 HD
+Root compatible: lenovo,tbx505x; qcom,sdm429
+/soc@0/display-subsystem@1a00000: qcom,mdss; status okay
+/soc@0/display-subsystem@1a00000/dsi@1a94000: qcom,mdss-dsi-ctrl; status okay; assigned-clocks and parents present; four data lanes at port@1
+/soc@0/display-subsystem@1a00000/dsi@1a94000/panel@0: inx,ili9881c-800p; rotation 180; reset GPIO; no status property (enabled by default)
+/soc@0/display-subsystem@1a00000/phy@1a94400: qcom,dsi-phy-12nm; status okay; dsi_pll/dsi_phy/dsi_phy_regulator registers
+/chosen/framebuffer@90001000: simple-framebuffer; 800x1280; stride 2400; r8g8b8; size 0x2ee000
+/reserved-memory/splash@90000000: reg start 0x90000000, size 0x01400000; no-map
+The reviewed DTB also has a second DSI/PHY instance at 0x1a96000/0x1a96400; Stage A checks the board-connected DSI0/panel/PHY path specifically.

@@ -1,0 +1,16 @@
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891b..acd223513 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -122,6 +122,11 @@
+ 	status = "okay";
+ };
+ 
++&venus_mem {
++	size = <0x0 0x800000>;
++	status = "okay";
++};
++
+ &blsp1_i2c3 {
+ 	status = "okay";
+ 

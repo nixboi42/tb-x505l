@@ -1,0 +1,1321 @@
+
+Disassembly of section .text:
+
+0000000000000214 <inx_ili9881c_800p_prepare>:
+     214:      	nop
+     218:      	nop
+     21c:      	ldrb	w8, [x0, #0x84]
+     220:      	tbz	w8, #0x0, 0x22c <inx_ili9881c_800p_prepare+0x18>
+     224:      	mov	w0, wzr
+     228:      	ret
+     22c:      	str	x30, [x18], #0x8
+     230:      	stp	x29, x30, [sp, #-0x30]!
+     234:      	str	x21, [sp, #0x10]
+     238:      	stp	x20, x19, [sp, #0x20]
+     23c:      	mov	x29, sp
+     240:      	mov	x19, x0
+     244:      	ldp	x21, x0, [x0, #0x70]
+     248:      	mov	w1, wzr
+     24c:      	bl	0x24c <inx_ili9881c_800p_prepare+0x38>
+     250:      	mov	w0, #0x3e8              // =1000
+     254:      	mov	w1, #0x7d0              // =2000
+     258:      	mov	w2, #0x2                // =2
+     25c:      	bl	0x25c <inx_ili9881c_800p_prepare+0x48>
+     260:      	ldr	x0, [x19, #0x78]
+     264:      	mov	w1, #0x1                // =1
+     268:      	bl	0x268 <inx_ili9881c_800p_prepare+0x54>
+     26c:      	mov	w0, #0x3e8              // =1000
+     270:      	mov	w1, #0x7d0              // =2000
+     274:      	mov	w2, #0x2                // =2
+     278:      	bl	0x278 <inx_ili9881c_800p_prepare+0x64>
+     27c:      	ldr	x0, [x19, #0x78]
+     280:      	mov	w1, wzr
+     284:      	bl	0x284 <inx_ili9881c_800p_prepare+0x70>
+     288:      	mov	w0, #0x2710             // =10000
+     28c:      	mov	w1, #0x2af8             // =11000
+     290:      	mov	w2, #0x2                // =2
+     294:      	bl	0x294 <inx_ili9881c_800p_prepare+0x80>
+     298:      	ldr	x20, [x19, #0x70]
+     29c:      	adrp	x1, 0x0 <.text>
+     2a0:      	add	x1, x1, #0x0
+     2a4:      	mov	w2, #0x4                // =4
+     2a8:      	mov	x0, x20
+     2ac:      	bl	0x2ac <inx_ili9881c_800p_prepare+0x98>
+     2b0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     2b4:      	adrp	x1, 0x0 <.text>
+     2b8:      	add	x1, x1, #0x0
+     2bc:      	mov	x0, x20
+     2c0:      	mov	w2, #0x2                // =2
+     2c4:      	bl	0x2c4 <inx_ili9881c_800p_prepare+0xb0>
+     2c8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     2cc:      	adrp	x1, 0x0 <.text>
+     2d0:      	add	x1, x1, #0x0
+     2d4:      	mov	x0, x20
+     2d8:      	mov	w2, #0x2                // =2
+     2dc:      	bl	0x2dc <inx_ili9881c_800p_prepare+0xc8>
+     2e0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     2e4:      	adrp	x1, 0x0 <.text>
+     2e8:      	add	x1, x1, #0x0
+     2ec:      	mov	x0, x20
+     2f0:      	mov	w2, #0x2                // =2
+     2f4:      	bl	0x2f4 <inx_ili9881c_800p_prepare+0xe0>
+     2f8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     2fc:      	adrp	x1, 0x0 <.text>
+     300:      	add	x1, x1, #0x0
+     304:      	mov	x0, x20
+     308:      	mov	w2, #0x2                // =2
+     30c:      	bl	0x30c <inx_ili9881c_800p_prepare+0xf8>
+     310:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     314:      	adrp	x1, 0x0 <.text>
+     318:      	add	x1, x1, #0x0
+     31c:      	mov	x0, x20
+     320:      	mov	w2, #0x2                // =2
+     324:      	bl	0x324 <inx_ili9881c_800p_prepare+0x110>
+     328:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     32c:      	adrp	x1, 0x0 <.text>
+     330:      	add	x1, x1, #0x0
+     334:      	mov	x0, x20
+     338:      	mov	w2, #0x2                // =2
+     33c:      	bl	0x33c <inx_ili9881c_800p_prepare+0x128>
+     340:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     344:      	adrp	x1, 0x0 <.text>
+     348:      	add	x1, x1, #0x0
+     34c:      	mov	x0, x20
+     350:      	mov	w2, #0x2                // =2
+     354:      	bl	0x354 <inx_ili9881c_800p_prepare+0x140>
+     358:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     35c:      	adrp	x1, 0x0 <.text>
+     360:      	add	x1, x1, #0x0
+     364:      	mov	x0, x20
+     368:      	mov	w2, #0x2                // =2
+     36c:      	bl	0x36c <inx_ili9881c_800p_prepare+0x158>
+     370:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     374:      	adrp	x1, 0x0 <.text>
+     378:      	add	x1, x1, #0x0
+     37c:      	mov	x0, x20
+     380:      	mov	w2, #0x2                // =2
+     384:      	bl	0x384 <inx_ili9881c_800p_prepare+0x170>
+     388:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     38c:      	adrp	x1, 0x0 <.text>
+     390:      	add	x1, x1, #0x0
+     394:      	mov	x0, x20
+     398:      	mov	w2, #0x2                // =2
+     39c:      	bl	0x39c <inx_ili9881c_800p_prepare+0x188>
+     3a0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     3a4:      	adrp	x1, 0x0 <.text>
+     3a8:      	add	x1, x1, #0x0
+     3ac:      	mov	x0, x20
+     3b0:      	mov	w2, #0x2                // =2
+     3b4:      	bl	0x3b4 <inx_ili9881c_800p_prepare+0x1a0>
+     3b8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     3bc:      	adrp	x1, 0x0 <.text>
+     3c0:      	add	x1, x1, #0x0
+     3c4:      	mov	x0, x20
+     3c8:      	mov	w2, #0x2                // =2
+     3cc:      	bl	0x3cc <inx_ili9881c_800p_prepare+0x1b8>
+     3d0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     3d4:      	adrp	x1, 0x0 <.text>
+     3d8:      	add	x1, x1, #0x0
+     3dc:      	mov	x0, x20
+     3e0:      	mov	w2, #0x2                // =2
+     3e4:      	bl	0x3e4 <inx_ili9881c_800p_prepare+0x1d0>
+     3e8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     3ec:      	adrp	x1, 0x0 <.text>
+     3f0:      	add	x1, x1, #0x0
+     3f4:      	mov	x0, x20
+     3f8:      	mov	w2, #0x2                // =2
+     3fc:      	bl	0x3fc <inx_ili9881c_800p_prepare+0x1e8>
+     400:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     404:      	adrp	x1, 0x0 <.text>
+     408:      	add	x1, x1, #0x0
+     40c:      	mov	x0, x20
+     410:      	mov	w2, #0x2                // =2
+     414:      	bl	0x414 <inx_ili9881c_800p_prepare+0x200>
+     418:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     41c:      	adrp	x1, 0x0 <.text>
+     420:      	add	x1, x1, #0x0
+     424:      	mov	x0, x20
+     428:      	mov	w2, #0x2                // =2
+     42c:      	bl	0x42c <inx_ili9881c_800p_prepare+0x218>
+     430:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     434:      	adrp	x1, 0x0 <.text>
+     438:      	add	x1, x1, #0x0
+     43c:      	mov	x0, x20
+     440:      	mov	w2, #0x2                // =2
+     444:      	bl	0x444 <inx_ili9881c_800p_prepare+0x230>
+     448:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     44c:      	adrp	x1, 0x0 <.text>
+     450:      	add	x1, x1, #0x0
+     454:      	mov	x0, x20
+     458:      	mov	w2, #0x2                // =2
+     45c:      	bl	0x45c <inx_ili9881c_800p_prepare+0x248>
+     460:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     464:      	adrp	x1, 0x0 <.text>
+     468:      	add	x1, x1, #0x0
+     46c:      	mov	x0, x20
+     470:      	mov	w2, #0x2                // =2
+     474:      	bl	0x474 <inx_ili9881c_800p_prepare+0x260>
+     478:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     47c:      	adrp	x1, 0x0 <.text>
+     480:      	add	x1, x1, #0x0
+     484:      	mov	x0, x20
+     488:      	mov	w2, #0x2                // =2
+     48c:      	bl	0x48c <inx_ili9881c_800p_prepare+0x278>
+     490:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     494:      	adrp	x1, 0x0 <.text>
+     498:      	add	x1, x1, #0x0
+     49c:      	mov	x0, x20
+     4a0:      	mov	w2, #0x2                // =2
+     4a4:      	bl	0x4a4 <inx_ili9881c_800p_prepare+0x290>
+     4a8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     4ac:      	adrp	x1, 0x0 <.text>
+     4b0:      	add	x1, x1, #0x0
+     4b4:      	mov	x0, x20
+     4b8:      	mov	w2, #0x2                // =2
+     4bc:      	bl	0x4bc <inx_ili9881c_800p_prepare+0x2a8>
+     4c0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     4c4:      	adrp	x1, 0x0 <.text>
+     4c8:      	add	x1, x1, #0x0
+     4cc:      	mov	x0, x20
+     4d0:      	mov	w2, #0x2                // =2
+     4d4:      	bl	0x4d4 <inx_ili9881c_800p_prepare+0x2c0>
+     4d8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     4dc:      	adrp	x1, 0x0 <.text>
+     4e0:      	add	x1, x1, #0x0
+     4e4:      	mov	x0, x20
+     4e8:      	mov	w2, #0x2                // =2
+     4ec:      	bl	0x4ec <inx_ili9881c_800p_prepare+0x2d8>
+     4f0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     4f4:      	adrp	x1, 0x0 <.text>
+     4f8:      	add	x1, x1, #0x0
+     4fc:      	mov	x0, x20
+     500:      	mov	w2, #0x2                // =2
+     504:      	bl	0x504 <inx_ili9881c_800p_prepare+0x2f0>
+     508:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     50c:      	adrp	x1, 0x0 <.text>
+     510:      	add	x1, x1, #0x0
+     514:      	mov	x0, x20
+     518:      	mov	w2, #0x2                // =2
+     51c:      	bl	0x51c <inx_ili9881c_800p_prepare+0x308>
+     520:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     524:      	adrp	x1, 0x0 <.text>
+     528:      	add	x1, x1, #0x0
+     52c:      	mov	x0, x20
+     530:      	mov	w2, #0x2                // =2
+     534:      	bl	0x534 <inx_ili9881c_800p_prepare+0x320>
+     538:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     53c:      	adrp	x1, 0x0 <.text>
+     540:      	add	x1, x1, #0x0
+     544:      	mov	x0, x20
+     548:      	mov	w2, #0x2                // =2
+     54c:      	bl	0x54c <inx_ili9881c_800p_prepare+0x338>
+     550:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     554:      	adrp	x1, 0x0 <.text>
+     558:      	add	x1, x1, #0x0
+     55c:      	mov	x0, x20
+     560:      	mov	w2, #0x2                // =2
+     564:      	bl	0x564 <inx_ili9881c_800p_prepare+0x350>
+     568:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     56c:      	adrp	x1, 0x0 <.text>
+     570:      	add	x1, x1, #0x0
+     574:      	mov	x0, x20
+     578:      	mov	w2, #0x2                // =2
+     57c:      	bl	0x57c <inx_ili9881c_800p_prepare+0x368>
+     580:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     584:      	adrp	x1, 0x0 <.text>
+     588:      	add	x1, x1, #0x0
+     58c:      	mov	x0, x20
+     590:      	mov	w2, #0x2                // =2
+     594:      	bl	0x594 <inx_ili9881c_800p_prepare+0x380>
+     598:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     59c:      	adrp	x1, 0x0 <.text>
+     5a0:      	add	x1, x1, #0x0
+     5a4:      	mov	x0, x20
+     5a8:      	mov	w2, #0x2                // =2
+     5ac:      	bl	0x5ac <inx_ili9881c_800p_prepare+0x398>
+     5b0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     5b4:      	adrp	x1, 0x0 <.text>
+     5b8:      	add	x1, x1, #0x0
+     5bc:      	mov	x0, x20
+     5c0:      	mov	w2, #0x2                // =2
+     5c4:      	bl	0x5c4 <inx_ili9881c_800p_prepare+0x3b0>
+     5c8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     5cc:      	adrp	x1, 0x0 <.text>
+     5d0:      	add	x1, x1, #0x0
+     5d4:      	mov	x0, x20
+     5d8:      	mov	w2, #0x2                // =2
+     5dc:      	bl	0x5dc <inx_ili9881c_800p_prepare+0x3c8>
+     5e0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     5e4:      	adrp	x1, 0x0 <.text>
+     5e8:      	add	x1, x1, #0x0
+     5ec:      	mov	x0, x20
+     5f0:      	mov	w2, #0x2                // =2
+     5f4:      	bl	0x5f4 <inx_ili9881c_800p_prepare+0x3e0>
+     5f8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     5fc:      	adrp	x1, 0x0 <.text>
+     600:      	add	x1, x1, #0x0
+     604:      	mov	x0, x20
+     608:      	mov	w2, #0x2                // =2
+     60c:      	bl	0x60c <inx_ili9881c_800p_prepare+0x3f8>
+     610:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     614:      	adrp	x1, 0x0 <.text>
+     618:      	add	x1, x1, #0x0
+     61c:      	mov	x0, x20
+     620:      	mov	w2, #0x2                // =2
+     624:      	bl	0x624 <inx_ili9881c_800p_prepare+0x410>
+     628:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     62c:      	adrp	x1, 0x0 <.text>
+     630:      	add	x1, x1, #0x0
+     634:      	mov	x0, x20
+     638:      	mov	w2, #0x2                // =2
+     63c:      	bl	0x63c <inx_ili9881c_800p_prepare+0x428>
+     640:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     644:      	adrp	x1, 0x0 <.text>
+     648:      	add	x1, x1, #0x0
+     64c:      	mov	x0, x20
+     650:      	mov	w2, #0x2                // =2
+     654:      	bl	0x654 <inx_ili9881c_800p_prepare+0x440>
+     658:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     65c:      	adrp	x1, 0x0 <.text>
+     660:      	add	x1, x1, #0x0
+     664:      	mov	x0, x20
+     668:      	mov	w2, #0x2                // =2
+     66c:      	bl	0x66c <inx_ili9881c_800p_prepare+0x458>
+     670:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     674:      	adrp	x1, 0x0 <.text>
+     678:      	add	x1, x1, #0x0
+     67c:      	mov	x0, x20
+     680:      	mov	w2, #0x2                // =2
+     684:      	bl	0x684 <inx_ili9881c_800p_prepare+0x470>
+     688:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     68c:      	adrp	x1, 0x0 <.text>
+     690:      	add	x1, x1, #0x0
+     694:      	mov	x0, x20
+     698:      	mov	w2, #0x2                // =2
+     69c:      	bl	0x69c <inx_ili9881c_800p_prepare+0x488>
+     6a0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     6a4:      	adrp	x1, 0x0 <.text>
+     6a8:      	add	x1, x1, #0x0
+     6ac:      	mov	x0, x20
+     6b0:      	mov	w2, #0x2                // =2
+     6b4:      	bl	0x6b4 <inx_ili9881c_800p_prepare+0x4a0>
+     6b8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     6bc:      	adrp	x1, 0x0 <.text>
+     6c0:      	add	x1, x1, #0x0
+     6c4:      	mov	x0, x20
+     6c8:      	mov	w2, #0x2                // =2
+     6cc:      	bl	0x6cc <inx_ili9881c_800p_prepare+0x4b8>
+     6d0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     6d4:      	adrp	x1, 0x0 <.text>
+     6d8:      	add	x1, x1, #0x0
+     6dc:      	mov	x0, x20
+     6e0:      	mov	w2, #0x2                // =2
+     6e4:      	bl	0x6e4 <inx_ili9881c_800p_prepare+0x4d0>
+     6e8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     6ec:      	adrp	x1, 0x0 <.text>
+     6f0:      	add	x1, x1, #0x0
+     6f4:      	mov	x0, x20
+     6f8:      	mov	w2, #0x2                // =2
+     6fc:      	bl	0x6fc <inx_ili9881c_800p_prepare+0x4e8>
+     700:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     704:      	adrp	x1, 0x0 <.text>
+     708:      	add	x1, x1, #0x0
+     70c:      	mov	x0, x20
+     710:      	mov	w2, #0x2                // =2
+     714:      	bl	0x714 <inx_ili9881c_800p_prepare+0x500>
+     718:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     71c:      	adrp	x1, 0x0 <.text>
+     720:      	add	x1, x1, #0x0
+     724:      	mov	x0, x20
+     728:      	mov	w2, #0x2                // =2
+     72c:      	bl	0x72c <inx_ili9881c_800p_prepare+0x518>
+     730:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     734:      	adrp	x1, 0x0 <.text>
+     738:      	add	x1, x1, #0x0
+     73c:      	mov	x0, x20
+     740:      	mov	w2, #0x2                // =2
+     744:      	bl	0x744 <inx_ili9881c_800p_prepare+0x530>
+     748:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     74c:      	adrp	x1, 0x0 <.text>
+     750:      	add	x1, x1, #0x0
+     754:      	mov	x0, x20
+     758:      	mov	w2, #0x2                // =2
+     75c:      	bl	0x75c <inx_ili9881c_800p_prepare+0x548>
+     760:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     764:      	adrp	x1, 0x0 <.text>
+     768:      	add	x1, x1, #0x0
+     76c:      	mov	x0, x20
+     770:      	mov	w2, #0x2                // =2
+     774:      	bl	0x774 <inx_ili9881c_800p_prepare+0x560>
+     778:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     77c:      	adrp	x1, 0x0 <.text>
+     780:      	add	x1, x1, #0x0
+     784:      	mov	x0, x20
+     788:      	mov	w2, #0x2                // =2
+     78c:      	bl	0x78c <inx_ili9881c_800p_prepare+0x578>
+     790:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     794:      	adrp	x1, 0x0 <.text>
+     798:      	add	x1, x1, #0x0
+     79c:      	mov	x0, x20
+     7a0:      	mov	w2, #0x2                // =2
+     7a4:      	bl	0x7a4 <inx_ili9881c_800p_prepare+0x590>
+     7a8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     7ac:      	adrp	x1, 0x0 <.text>
+     7b0:      	add	x1, x1, #0x0
+     7b4:      	mov	x0, x20
+     7b8:      	mov	w2, #0x2                // =2
+     7bc:      	bl	0x7bc <inx_ili9881c_800p_prepare+0x5a8>
+     7c0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     7c4:      	adrp	x1, 0x0 <.text>
+     7c8:      	add	x1, x1, #0x0
+     7cc:      	mov	x0, x20
+     7d0:      	mov	w2, #0x2                // =2
+     7d4:      	bl	0x7d4 <inx_ili9881c_800p_prepare+0x5c0>
+     7d8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     7dc:      	adrp	x1, 0x0 <.text>
+     7e0:      	add	x1, x1, #0x0
+     7e4:      	mov	x0, x20
+     7e8:      	mov	w2, #0x2                // =2
+     7ec:      	bl	0x7ec <inx_ili9881c_800p_prepare+0x5d8>
+     7f0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     7f4:      	adrp	x1, 0x0 <.text>
+     7f8:      	add	x1, x1, #0x0
+     7fc:      	mov	x0, x20
+     800:      	mov	w2, #0x2                // =2
+     804:      	bl	0x804 <inx_ili9881c_800p_prepare+0x5f0>
+     808:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     80c:      	adrp	x1, 0x0 <.text>
+     810:      	add	x1, x1, #0x0
+     814:      	mov	x0, x20
+     818:      	mov	w2, #0x2                // =2
+     81c:      	bl	0x81c <inx_ili9881c_800p_prepare+0x608>
+     820:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     824:      	adrp	x1, 0x0 <.text>
+     828:      	add	x1, x1, #0x0
+     82c:      	mov	x0, x20
+     830:      	mov	w2, #0x2                // =2
+     834:      	bl	0x834 <inx_ili9881c_800p_prepare+0x620>
+     838:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     83c:      	adrp	x1, 0x0 <.text>
+     840:      	add	x1, x1, #0x0
+     844:      	mov	x0, x20
+     848:      	mov	w2, #0x2                // =2
+     84c:      	bl	0x84c <inx_ili9881c_800p_prepare+0x638>
+     850:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     854:      	adrp	x1, 0x0 <.text>
+     858:      	add	x1, x1, #0x0
+     85c:      	mov	x0, x20
+     860:      	mov	w2, #0x2                // =2
+     864:      	bl	0x864 <inx_ili9881c_800p_prepare+0x650>
+     868:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     86c:      	adrp	x1, 0x0 <.text>
+     870:      	add	x1, x1, #0x0
+     874:      	mov	x0, x20
+     878:      	mov	w2, #0x2                // =2
+     87c:      	bl	0x87c <inx_ili9881c_800p_prepare+0x668>
+     880:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     884:      	adrp	x1, 0x0 <.text>
+     888:      	add	x1, x1, #0x0
+     88c:      	mov	x0, x20
+     890:      	mov	w2, #0x2                // =2
+     894:      	bl	0x894 <inx_ili9881c_800p_prepare+0x680>
+     898:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     89c:      	adrp	x1, 0x0 <.text>
+     8a0:      	add	x1, x1, #0x0
+     8a4:      	mov	x0, x20
+     8a8:      	mov	w2, #0x2                // =2
+     8ac:      	bl	0x8ac <inx_ili9881c_800p_prepare+0x698>
+     8b0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     8b4:      	adrp	x1, 0x0 <.text>
+     8b8:      	add	x1, x1, #0x0
+     8bc:      	mov	x0, x20
+     8c0:      	mov	w2, #0x2                // =2
+     8c4:      	bl	0x8c4 <inx_ili9881c_800p_prepare+0x6b0>
+     8c8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     8cc:      	adrp	x1, 0x0 <.text>
+     8d0:      	add	x1, x1, #0x0
+     8d4:      	mov	x0, x20
+     8d8:      	mov	w2, #0x2                // =2
+     8dc:      	bl	0x8dc <inx_ili9881c_800p_prepare+0x6c8>
+     8e0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     8e4:      	adrp	x1, 0x0 <.text>
+     8e8:      	add	x1, x1, #0x0
+     8ec:      	mov	x0, x20
+     8f0:      	mov	w2, #0x2                // =2
+     8f4:      	bl	0x8f4 <inx_ili9881c_800p_prepare+0x6e0>
+     8f8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     8fc:      	adrp	x1, 0x0 <.text>
+     900:      	add	x1, x1, #0x0
+     904:      	mov	x0, x20
+     908:      	mov	w2, #0x2                // =2
+     90c:      	bl	0x90c <inx_ili9881c_800p_prepare+0x6f8>
+     910:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     914:      	adrp	x1, 0x0 <.text>
+     918:      	add	x1, x1, #0x0
+     91c:      	mov	x0, x20
+     920:      	mov	w2, #0x2                // =2
+     924:      	bl	0x924 <inx_ili9881c_800p_prepare+0x710>
+     928:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     92c:      	adrp	x1, 0x0 <.text>
+     930:      	add	x1, x1, #0x0
+     934:      	mov	x0, x20
+     938:      	mov	w2, #0x2                // =2
+     93c:      	bl	0x93c <inx_ili9881c_800p_prepare+0x728>
+     940:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     944:      	adrp	x1, 0x0 <.text>
+     948:      	add	x1, x1, #0x0
+     94c:      	mov	x0, x20
+     950:      	mov	w2, #0x2                // =2
+     954:      	bl	0x954 <inx_ili9881c_800p_prepare+0x740>
+     958:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     95c:      	adrp	x1, 0x0 <.text>
+     960:      	add	x1, x1, #0x0
+     964:      	mov	x0, x20
+     968:      	mov	w2, #0x2                // =2
+     96c:      	bl	0x96c <inx_ili9881c_800p_prepare+0x758>
+     970:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     974:      	adrp	x1, 0x0 <.text>
+     978:      	add	x1, x1, #0x0
+     97c:      	mov	x0, x20
+     980:      	mov	w2, #0x2                // =2
+     984:      	bl	0x984 <inx_ili9881c_800p_prepare+0x770>
+     988:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     98c:      	adrp	x1, 0x0 <.text>
+     990:      	add	x1, x1, #0x0
+     994:      	mov	x0, x20
+     998:      	mov	w2, #0x2                // =2
+     99c:      	bl	0x99c <inx_ili9881c_800p_prepare+0x788>
+     9a0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     9a4:      	adrp	x1, 0x0 <.text>
+     9a8:      	add	x1, x1, #0x0
+     9ac:      	mov	x0, x20
+     9b0:      	mov	w2, #0x2                // =2
+     9b4:      	bl	0x9b4 <inx_ili9881c_800p_prepare+0x7a0>
+     9b8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     9bc:      	adrp	x1, 0x0 <.text>
+     9c0:      	add	x1, x1, #0x0
+     9c4:      	mov	x0, x20
+     9c8:      	mov	w2, #0x2                // =2
+     9cc:      	bl	0x9cc <inx_ili9881c_800p_prepare+0x7b8>
+     9d0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     9d4:      	adrp	x1, 0x0 <.text>
+     9d8:      	add	x1, x1, #0x0
+     9dc:      	mov	x0, x20
+     9e0:      	mov	w2, #0x2                // =2
+     9e4:      	bl	0x9e4 <inx_ili9881c_800p_prepare+0x7d0>
+     9e8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     9ec:      	adrp	x1, 0x0 <.text>
+     9f0:      	add	x1, x1, #0x0
+     9f4:      	mov	x0, x20
+     9f8:      	mov	w2, #0x2                // =2
+     9fc:      	bl	0x9fc <inx_ili9881c_800p_prepare+0x7e8>
+     a00:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a04:      	adrp	x1, 0x0 <.text>
+     a08:      	add	x1, x1, #0x0
+     a0c:      	mov	x0, x20
+     a10:      	mov	w2, #0x2                // =2
+     a14:      	bl	0xa14 <inx_ili9881c_800p_prepare+0x800>
+     a18:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a1c:      	adrp	x1, 0x0 <.text>
+     a20:      	add	x1, x1, #0x0
+     a24:      	mov	x0, x20
+     a28:      	mov	w2, #0x2                // =2
+     a2c:      	bl	0xa2c <inx_ili9881c_800p_prepare+0x818>
+     a30:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a34:      	adrp	x1, 0x0 <.text>
+     a38:      	add	x1, x1, #0x0
+     a3c:      	mov	x0, x20
+     a40:      	mov	w2, #0x2                // =2
+     a44:      	bl	0xa44 <inx_ili9881c_800p_prepare+0x830>
+     a48:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a4c:      	adrp	x1, 0x0 <.text>
+     a50:      	add	x1, x1, #0x0
+     a54:      	mov	x0, x20
+     a58:      	mov	w2, #0x2                // =2
+     a5c:      	bl	0xa5c <inx_ili9881c_800p_prepare+0x848>
+     a60:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a64:      	adrp	x1, 0x0 <.text>
+     a68:      	add	x1, x1, #0x0
+     a6c:      	mov	x0, x20
+     a70:      	mov	w2, #0x2                // =2
+     a74:      	bl	0xa74 <inx_ili9881c_800p_prepare+0x860>
+     a78:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a7c:      	adrp	x1, 0x0 <.text>
+     a80:      	add	x1, x1, #0x0
+     a84:      	mov	x0, x20
+     a88:      	mov	w2, #0x2                // =2
+     a8c:      	bl	0xa8c <inx_ili9881c_800p_prepare+0x878>
+     a90:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     a94:      	adrp	x1, 0x0 <.text>
+     a98:      	add	x1, x1, #0x0
+     a9c:      	mov	x0, x20
+     aa0:      	mov	w2, #0x2                // =2
+     aa4:      	bl	0xaa4 <inx_ili9881c_800p_prepare+0x890>
+     aa8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     aac:      	adrp	x1, 0x0 <.text>
+     ab0:      	add	x1, x1, #0x0
+     ab4:      	mov	x0, x20
+     ab8:      	mov	w2, #0x2                // =2
+     abc:      	bl	0xabc <inx_ili9881c_800p_prepare+0x8a8>
+     ac0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     ac4:      	adrp	x1, 0x0 <.text>
+     ac8:      	add	x1, x1, #0x0
+     acc:      	mov	x0, x20
+     ad0:      	mov	w2, #0x2                // =2
+     ad4:      	bl	0xad4 <inx_ili9881c_800p_prepare+0x8c0>
+     ad8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     adc:      	adrp	x1, 0x0 <.text>
+     ae0:      	add	x1, x1, #0x0
+     ae4:      	mov	x0, x20
+     ae8:      	mov	w2, #0x2                // =2
+     aec:      	bl	0xaec <inx_ili9881c_800p_prepare+0x8d8>
+     af0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     af4:      	adrp	x1, 0x0 <.text>
+     af8:      	add	x1, x1, #0x0
+     afc:      	mov	x0, x20
+     b00:      	mov	w2, #0x2                // =2
+     b04:      	bl	0xb04 <inx_ili9881c_800p_prepare+0x8f0>
+     b08:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b0c:      	adrp	x1, 0x0 <.text>
+     b10:      	add	x1, x1, #0x0
+     b14:      	mov	x0, x20
+     b18:      	mov	w2, #0x2                // =2
+     b1c:      	bl	0xb1c <inx_ili9881c_800p_prepare+0x908>
+     b20:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b24:      	adrp	x1, 0x0 <.text>
+     b28:      	add	x1, x1, #0x0
+     b2c:      	mov	x0, x20
+     b30:      	mov	w2, #0x2                // =2
+     b34:      	bl	0xb34 <inx_ili9881c_800p_prepare+0x920>
+     b38:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b3c:      	adrp	x1, 0x0 <.text>
+     b40:      	add	x1, x1, #0x0
+     b44:      	mov	x0, x20
+     b48:      	mov	w2, #0x2                // =2
+     b4c:      	bl	0xb4c <inx_ili9881c_800p_prepare+0x938>
+     b50:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b54:      	adrp	x1, 0x0 <.text>
+     b58:      	add	x1, x1, #0x0
+     b5c:      	mov	x0, x20
+     b60:      	mov	w2, #0x2                // =2
+     b64:      	bl	0xb64 <inx_ili9881c_800p_prepare+0x950>
+     b68:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b6c:      	adrp	x1, 0x0 <.text>
+     b70:      	add	x1, x1, #0x0
+     b74:      	mov	x0, x20
+     b78:      	mov	w2, #0x2                // =2
+     b7c:      	bl	0xb7c <inx_ili9881c_800p_prepare+0x968>
+     b80:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b84:      	adrp	x1, 0x0 <.text>
+     b88:      	add	x1, x1, #0x0
+     b8c:      	mov	x0, x20
+     b90:      	mov	w2, #0x2                // =2
+     b94:      	bl	0xb94 <inx_ili9881c_800p_prepare+0x980>
+     b98:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     b9c:      	adrp	x1, 0x0 <.text>
+     ba0:      	add	x1, x1, #0x0
+     ba4:      	mov	x0, x20
+     ba8:      	mov	w2, #0x2                // =2
+     bac:      	bl	0xbac <inx_ili9881c_800p_prepare+0x998>
+     bb0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     bb4:      	adrp	x1, 0x0 <.text>
+     bb8:      	add	x1, x1, #0x0
+     bbc:      	mov	x0, x20
+     bc0:      	mov	w2, #0x2                // =2
+     bc4:      	bl	0xbc4 <inx_ili9881c_800p_prepare+0x9b0>
+     bc8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     bcc:      	adrp	x1, 0x0 <.text>
+     bd0:      	add	x1, x1, #0x0
+     bd4:      	mov	x0, x20
+     bd8:      	mov	w2, #0x2                // =2
+     bdc:      	bl	0xbdc <inx_ili9881c_800p_prepare+0x9c8>
+     be0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     be4:      	adrp	x1, 0x0 <.text>
+     be8:      	add	x1, x1, #0x0
+     bec:      	mov	x0, x20
+     bf0:      	mov	w2, #0x2                // =2
+     bf4:      	bl	0xbf4 <inx_ili9881c_800p_prepare+0x9e0>
+     bf8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     bfc:      	adrp	x1, 0x0 <.text>
+     c00:      	add	x1, x1, #0x0
+     c04:      	mov	x0, x20
+     c08:      	mov	w2, #0x2                // =2
+     c0c:      	bl	0xc0c <inx_ili9881c_800p_prepare+0x9f8>
+     c10:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c14:      	adrp	x1, 0x0 <.text>
+     c18:      	add	x1, x1, #0x0
+     c1c:      	mov	x0, x20
+     c20:      	mov	w2, #0x2                // =2
+     c24:      	bl	0xc24 <inx_ili9881c_800p_prepare+0xa10>
+     c28:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c2c:      	adrp	x1, 0x0 <.text>
+     c30:      	add	x1, x1, #0x0
+     c34:      	mov	x0, x20
+     c38:      	mov	w2, #0x2                // =2
+     c3c:      	bl	0xc3c <inx_ili9881c_800p_prepare+0xa28>
+     c40:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c44:      	adrp	x1, 0x0 <.text>
+     c48:      	add	x1, x1, #0x0
+     c4c:      	mov	x0, x20
+     c50:      	mov	w2, #0x2                // =2
+     c54:      	bl	0xc54 <inx_ili9881c_800p_prepare+0xa40>
+     c58:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c5c:      	adrp	x1, 0x0 <.text>
+     c60:      	add	x1, x1, #0x0
+     c64:      	mov	x0, x20
+     c68:      	mov	w2, #0x2                // =2
+     c6c:      	bl	0xc6c <inx_ili9881c_800p_prepare+0xa58>
+     c70:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c74:      	adrp	x1, 0x0 <.text>
+     c78:      	add	x1, x1, #0x0
+     c7c:      	mov	x0, x20
+     c80:      	mov	w2, #0x2                // =2
+     c84:      	bl	0xc84 <inx_ili9881c_800p_prepare+0xa70>
+     c88:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     c8c:      	adrp	x1, 0x0 <.text>
+     c90:      	add	x1, x1, #0x0
+     c94:      	mov	x0, x20
+     c98:      	mov	w2, #0x2                // =2
+     c9c:      	bl	0xc9c <inx_ili9881c_800p_prepare+0xa88>
+     ca0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     ca4:      	adrp	x1, 0x0 <.text>
+     ca8:      	add	x1, x1, #0x0
+     cac:      	mov	x0, x20
+     cb0:      	mov	w2, #0x2                // =2
+     cb4:      	bl	0xcb4 <inx_ili9881c_800p_prepare+0xaa0>
+     cb8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     cbc:      	adrp	x1, 0x0 <.text>
+     cc0:      	add	x1, x1, #0x0
+     cc4:      	mov	x0, x20
+     cc8:      	mov	w2, #0x2                // =2
+     ccc:      	bl	0xccc <inx_ili9881c_800p_prepare+0xab8>
+     cd0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     cd4:      	adrp	x1, 0x0 <.text>
+     cd8:      	add	x1, x1, #0x0
+     cdc:      	mov	x0, x20
+     ce0:      	mov	w2, #0x2                // =2
+     ce4:      	bl	0xce4 <inx_ili9881c_800p_prepare+0xad0>
+     ce8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     cec:      	adrp	x1, 0x0 <.text>
+     cf0:      	add	x1, x1, #0x0
+     cf4:      	mov	x0, x20
+     cf8:      	mov	w2, #0x2                // =2
+     cfc:      	bl	0xcfc <inx_ili9881c_800p_prepare+0xae8>
+     d00:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d04:      	adrp	x1, 0x0 <.text>
+     d08:      	add	x1, x1, #0x0
+     d0c:      	mov	x0, x20
+     d10:      	mov	w2, #0x2                // =2
+     d14:      	bl	0xd14 <inx_ili9881c_800p_prepare+0xb00>
+     d18:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d1c:      	adrp	x1, 0x0 <.text>
+     d20:      	add	x1, x1, #0x0
+     d24:      	mov	x0, x20
+     d28:      	mov	w2, #0x2                // =2
+     d2c:      	bl	0xd2c <inx_ili9881c_800p_prepare+0xb18>
+     d30:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d34:      	adrp	x1, 0x0 <.text>
+     d38:      	add	x1, x1, #0x0
+     d3c:      	mov	x0, x20
+     d40:      	mov	w2, #0x2                // =2
+     d44:      	bl	0xd44 <inx_ili9881c_800p_prepare+0xb30>
+     d48:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d4c:      	adrp	x1, 0x0 <.text>
+     d50:      	add	x1, x1, #0x0
+     d54:      	mov	x0, x20
+     d58:      	mov	w2, #0x2                // =2
+     d5c:      	bl	0xd5c <inx_ili9881c_800p_prepare+0xb48>
+     d60:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d64:      	adrp	x1, 0x0 <.text>
+     d68:      	add	x1, x1, #0x0
+     d6c:      	mov	x0, x20
+     d70:      	mov	w2, #0x2                // =2
+     d74:      	bl	0xd74 <inx_ili9881c_800p_prepare+0xb60>
+     d78:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d7c:      	adrp	x1, 0x0 <.text>
+     d80:      	add	x1, x1, #0x0
+     d84:      	mov	x0, x20
+     d88:      	mov	w2, #0x2                // =2
+     d8c:      	bl	0xd8c <inx_ili9881c_800p_prepare+0xb78>
+     d90:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     d94:      	adrp	x1, 0x0 <.text>
+     d98:      	add	x1, x1, #0x0
+     d9c:      	mov	x0, x20
+     da0:      	mov	w2, #0x2                // =2
+     da4:      	bl	0xda4 <inx_ili9881c_800p_prepare+0xb90>
+     da8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     dac:      	adrp	x1, 0x0 <.text>
+     db0:      	add	x1, x1, #0x0
+     db4:      	mov	x0, x20
+     db8:      	mov	w2, #0x2                // =2
+     dbc:      	bl	0xdbc <inx_ili9881c_800p_prepare+0xba8>
+     dc0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     dc4:      	adrp	x1, 0x0 <.text>
+     dc8:      	add	x1, x1, #0x0
+     dcc:      	mov	x0, x20
+     dd0:      	mov	w2, #0x2                // =2
+     dd4:      	bl	0xdd4 <inx_ili9881c_800p_prepare+0xbc0>
+     dd8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     ddc:      	adrp	x1, 0x0 <.text>
+     de0:      	add	x1, x1, #0x0
+     de4:      	mov	x0, x20
+     de8:      	mov	w2, #0x2                // =2
+     dec:      	bl	0xdec <inx_ili9881c_800p_prepare+0xbd8>
+     df0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     df4:      	adrp	x1, 0x0 <.text>
+     df8:      	add	x1, x1, #0x0
+     dfc:      	mov	x0, x20
+     e00:      	mov	w2, #0x2                // =2
+     e04:      	bl	0xe04 <inx_ili9881c_800p_prepare+0xbf0>
+     e08:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e0c:      	adrp	x1, 0x0 <.text>
+     e10:      	add	x1, x1, #0x0
+     e14:      	mov	x0, x20
+     e18:      	mov	w2, #0x2                // =2
+     e1c:      	bl	0xe1c <inx_ili9881c_800p_prepare+0xc08>
+     e20:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e24:      	adrp	x1, 0x0 <.text>
+     e28:      	add	x1, x1, #0x0
+     e2c:      	mov	x0, x20
+     e30:      	mov	w2, #0x2                // =2
+     e34:      	bl	0xe34 <inx_ili9881c_800p_prepare+0xc20>
+     e38:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e3c:      	adrp	x1, 0x0 <.text>
+     e40:      	add	x1, x1, #0x0
+     e44:      	mov	x0, x20
+     e48:      	mov	w2, #0x2                // =2
+     e4c:      	bl	0xe4c <inx_ili9881c_800p_prepare+0xc38>
+     e50:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e54:      	adrp	x1, 0x0 <.text>
+     e58:      	add	x1, x1, #0x0
+     e5c:      	mov	x0, x20
+     e60:      	mov	w2, #0x2                // =2
+     e64:      	bl	0xe64 <inx_ili9881c_800p_prepare+0xc50>
+     e68:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e6c:      	adrp	x1, 0x0 <.text>
+     e70:      	add	x1, x1, #0x0
+     e74:      	mov	x0, x20
+     e78:      	mov	w2, #0x2                // =2
+     e7c:      	bl	0xe7c <inx_ili9881c_800p_prepare+0xc68>
+     e80:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e84:      	adrp	x1, 0x0 <.text>
+     e88:      	add	x1, x1, #0x0
+     e8c:      	mov	x0, x20
+     e90:      	mov	w2, #0x2                // =2
+     e94:      	bl	0xe94 <inx_ili9881c_800p_prepare+0xc80>
+     e98:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     e9c:      	adrp	x1, 0x0 <.text>
+     ea0:      	add	x1, x1, #0x0
+     ea4:      	mov	x0, x20
+     ea8:      	mov	w2, #0x4                // =4
+     eac:      	bl	0xeac <inx_ili9881c_800p_prepare+0xc98>
+     eb0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     eb4:      	adrp	x1, 0x0 <.text>
+     eb8:      	add	x1, x1, #0x0
+     ebc:      	mov	x0, x20
+     ec0:      	mov	w2, #0x2                // =2
+     ec4:      	bl	0xec4 <inx_ili9881c_800p_prepare+0xcb0>
+     ec8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     ecc:      	adrp	x1, 0x0 <.text>
+     ed0:      	add	x1, x1, #0x0
+     ed4:      	mov	x0, x20
+     ed8:      	mov	w2, #0x2                // =2
+     edc:      	bl	0xedc <inx_ili9881c_800p_prepare+0xcc8>
+     ee0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     ee4:      	adrp	x1, 0x0 <.text>
+     ee8:      	add	x1, x1, #0x0
+     eec:      	mov	x0, x20
+     ef0:      	mov	w2, #0x2                // =2
+     ef4:      	bl	0xef4 <inx_ili9881c_800p_prepare+0xce0>
+     ef8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     efc:      	adrp	x1, 0x0 <.text>
+     f00:      	add	x1, x1, #0x0
+     f04:      	mov	x0, x20
+     f08:      	mov	w2, #0x2                // =2
+     f0c:      	bl	0xf0c <inx_ili9881c_800p_prepare+0xcf8>
+     f10:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f14:      	adrp	x1, 0x0 <.text>
+     f18:      	add	x1, x1, #0x0
+     f1c:      	mov	x0, x20
+     f20:      	mov	w2, #0x2                // =2
+     f24:      	bl	0xf24 <inx_ili9881c_800p_prepare+0xd10>
+     f28:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f2c:      	adrp	x1, 0x0 <.text>
+     f30:      	add	x1, x1, #0x0
+     f34:      	mov	x0, x20
+     f38:      	mov	w2, #0x2                // =2
+     f3c:      	bl	0xf3c <inx_ili9881c_800p_prepare+0xd28>
+     f40:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f44:      	adrp	x1, 0x0 <.text>
+     f48:      	add	x1, x1, #0x0
+     f4c:      	mov	x0, x20
+     f50:      	mov	w2, #0x2                // =2
+     f54:      	bl	0xf54 <inx_ili9881c_800p_prepare+0xd40>
+     f58:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f5c:      	adrp	x1, 0x0 <.text>
+     f60:      	add	x1, x1, #0x0
+     f64:      	mov	x0, x20
+     f68:      	mov	w2, #0x2                // =2
+     f6c:      	bl	0xf6c <inx_ili9881c_800p_prepare+0xd58>
+     f70:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f74:      	adrp	x1, 0x0 <.text>
+     f78:      	add	x1, x1, #0x0
+     f7c:      	mov	x0, x20
+     f80:      	mov	w2, #0x2                // =2
+     f84:      	bl	0xf84 <inx_ili9881c_800p_prepare+0xd70>
+     f88:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     f8c:      	adrp	x1, 0x0 <.text>
+     f90:      	add	x1, x1, #0x0
+     f94:      	mov	x0, x20
+     f98:      	mov	w2, #0x2                // =2
+     f9c:      	bl	0xf9c <inx_ili9881c_800p_prepare+0xd88>
+     fa0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     fa4:      	adrp	x1, 0x0 <.text>
+     fa8:      	add	x1, x1, #0x0
+     fac:      	mov	x0, x20
+     fb0:      	mov	w2, #0x2                // =2
+     fb4:      	bl	0xfb4 <inx_ili9881c_800p_prepare+0xda0>
+     fb8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     fbc:      	adrp	x1, 0x0 <.text>
+     fc0:      	add	x1, x1, #0x0
+     fc4:      	mov	x0, x20
+     fc8:      	mov	w2, #0x2                // =2
+     fcc:      	bl	0xfcc <inx_ili9881c_800p_prepare+0xdb8>
+     fd0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     fd4:      	adrp	x1, 0x0 <.text>
+     fd8:      	add	x1, x1, #0x0
+     fdc:      	mov	x0, x20
+     fe0:      	mov	w2, #0x2                // =2
+     fe4:      	bl	0xfe4 <inx_ili9881c_800p_prepare+0xdd0>
+     fe8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+     fec:      	adrp	x1, 0x0 <.text>
+     ff0:      	add	x1, x1, #0x0
+     ff4:      	mov	x0, x20
+     ff8:      	mov	w2, #0x2                // =2
+     ffc:      	bl	0xffc <inx_ili9881c_800p_prepare+0xde8>
+    1000:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1004:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1008:      	add	x1, x1, #0x0
+    100c:      	mov	x0, x20
+    1010:      	mov	w2, #0x2                // =2
+    1014:      	bl	0x1014 <inx_ili9881c_800p_prepare+0xe00>
+    1018:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    101c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1020:      	add	x1, x1, #0x0
+    1024:      	mov	x0, x20
+    1028:      	mov	w2, #0x2                // =2
+    102c:      	bl	0x102c <inx_ili9881c_800p_prepare+0xe18>
+    1030:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1034:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1038:      	add	x1, x1, #0x0
+    103c:      	mov	x0, x20
+    1040:      	mov	w2, #0x2                // =2
+    1044:      	bl	0x1044 <inx_ili9881c_800p_prepare+0xe30>
+    1048:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    104c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1050:      	add	x1, x1, #0x0
+    1054:      	mov	x0, x20
+    1058:      	mov	w2, #0x2                // =2
+    105c:      	bl	0x105c <inx_ili9881c_800p_prepare+0xe48>
+    1060:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1064:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1068:      	add	x1, x1, #0x0
+    106c:      	mov	x0, x20
+    1070:      	mov	w2, #0x2                // =2
+    1074:      	bl	0x1074 <inx_ili9881c_800p_prepare+0xe60>
+    1078:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    107c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1080:      	add	x1, x1, #0x0
+    1084:      	mov	x0, x20
+    1088:      	mov	w2, #0x2                // =2
+    108c:      	bl	0x108c <inx_ili9881c_800p_prepare+0xe78>
+    1090:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1094:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1098:      	add	x1, x1, #0x0
+    109c:      	mov	x0, x20
+    10a0:      	mov	w2, #0x4                // =4
+    10a4:      	bl	0x10a4 <inx_ili9881c_800p_prepare+0xe90>
+    10a8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    10ac:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    10b0:      	add	x1, x1, #0x0
+    10b4:      	mov	x0, x20
+    10b8:      	mov	w2, #0x2                // =2
+    10bc:      	bl	0x10bc <inx_ili9881c_800p_prepare+0xea8>
+    10c0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    10c4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    10c8:      	add	x1, x1, #0x0
+    10cc:      	mov	x0, x20
+    10d0:      	mov	w2, #0x2                // =2
+    10d4:      	bl	0x10d4 <inx_ili9881c_800p_prepare+0xec0>
+    10d8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    10dc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    10e0:      	add	x1, x1, #0x0
+    10e4:      	mov	x0, x20
+    10e8:      	mov	w2, #0x2                // =2
+    10ec:      	bl	0x10ec <inx_ili9881c_800p_prepare+0xed8>
+    10f0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    10f4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    10f8:      	add	x1, x1, #0x0
+    10fc:      	mov	x0, x20
+    1100:      	mov	w2, #0x2                // =2
+    1104:      	bl	0x1104 <inx_ili9881c_800p_prepare+0xef0>
+    1108:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    110c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1110:      	add	x1, x1, #0x0
+    1114:      	mov	x0, x20
+    1118:      	mov	w2, #0x2                // =2
+    111c:      	bl	0x111c <inx_ili9881c_800p_prepare+0xf08>
+    1120:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1124:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1128:      	add	x1, x1, #0x0
+    112c:      	mov	x0, x20
+    1130:      	mov	w2, #0x2                // =2
+    1134:      	bl	0x1134 <inx_ili9881c_800p_prepare+0xf20>
+    1138:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    113c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1140:      	add	x1, x1, #0x0
+    1144:      	mov	x0, x20
+    1148:      	mov	w2, #0x2                // =2
+    114c:      	bl	0x114c <inx_ili9881c_800p_prepare+0xf38>
+    1150:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1154:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1158:      	add	x1, x1, #0x0
+    115c:      	mov	x0, x20
+    1160:      	mov	w2, #0x2                // =2
+    1164:      	bl	0x1164 <inx_ili9881c_800p_prepare+0xf50>
+    1168:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    116c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1170:      	add	x1, x1, #0x0
+    1174:      	mov	x0, x20
+    1178:      	mov	w2, #0x2                // =2
+    117c:      	bl	0x117c <inx_ili9881c_800p_prepare+0xf68>
+    1180:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1184:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1188:      	add	x1, x1, #0x0
+    118c:      	mov	x0, x20
+    1190:      	mov	w2, #0x2                // =2
+    1194:      	bl	0x1194 <inx_ili9881c_800p_prepare+0xf80>
+    1198:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    119c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    11a0:      	add	x1, x1, #0x0
+    11a4:      	mov	x0, x20
+    11a8:      	mov	w2, #0x2                // =2
+    11ac:      	bl	0x11ac <inx_ili9881c_800p_prepare+0xf98>
+    11b0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    11b4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    11b8:      	add	x1, x1, #0x0
+    11bc:      	mov	x0, x20
+    11c0:      	mov	w2, #0x2                // =2
+    11c4:      	bl	0x11c4 <inx_ili9881c_800p_prepare+0xfb0>
+    11c8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    11cc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    11d0:      	add	x1, x1, #0x0
+    11d4:      	mov	x0, x20
+    11d8:      	mov	w2, #0x2                // =2
+    11dc:      	bl	0x11dc <inx_ili9881c_800p_prepare+0xfc8>
+    11e0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    11e4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    11e8:      	add	x1, x1, #0x0
+    11ec:      	mov	x0, x20
+    11f0:      	mov	w2, #0x2                // =2
+    11f4:      	bl	0x11f4 <inx_ili9881c_800p_prepare+0xfe0>
+    11f8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    11fc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1200:      	add	x1, x1, #0x0
+    1204:      	mov	x0, x20
+    1208:      	mov	w2, #0x2                // =2
+    120c:      	bl	0x120c <inx_ili9881c_800p_prepare+0xff8>
+    1210:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1214:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1218:      	add	x1, x1, #0x0
+    121c:      	mov	x0, x20
+    1220:      	mov	w2, #0x2                // =2
+    1224:      	bl	0x1224 <inx_ili9881c_800p_prepare+0x1010>
+    1228:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    122c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1230:      	add	x1, x1, #0x0
+    1234:      	mov	x0, x20
+    1238:      	mov	w2, #0x2                // =2
+    123c:      	bl	0x123c <inx_ili9881c_800p_prepare+0x1028>
+    1240:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1244:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1248:      	add	x1, x1, #0x0
+    124c:      	mov	x0, x20
+    1250:      	mov	w2, #0x2                // =2
+    1254:      	bl	0x1254 <inx_ili9881c_800p_prepare+0x1040>
+    1258:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    125c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1260:      	add	x1, x1, #0x0
+    1264:      	mov	x0, x20
+    1268:      	mov	w2, #0x2                // =2
+    126c:      	bl	0x126c <inx_ili9881c_800p_prepare+0x1058>
+    1270:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1274:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1278:      	add	x1, x1, #0x0
+    127c:      	mov	x0, x20
+    1280:      	mov	w2, #0x2                // =2
+    1284:      	bl	0x1284 <inx_ili9881c_800p_prepare+0x1070>
+    1288:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    128c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1290:      	add	x1, x1, #0x0
+    1294:      	mov	x0, x20
+    1298:      	mov	w2, #0x2                // =2
+    129c:      	bl	0x129c <inx_ili9881c_800p_prepare+0x1088>
+    12a0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    12a4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    12a8:      	add	x1, x1, #0x0
+    12ac:      	mov	x0, x20
+    12b0:      	mov	w2, #0x2                // =2
+    12b4:      	bl	0x12b4 <inx_ili9881c_800p_prepare+0x10a0>
+    12b8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    12bc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    12c0:      	add	x1, x1, #0x0
+    12c4:      	mov	x0, x20
+    12c8:      	mov	w2, #0x2                // =2
+    12cc:      	bl	0x12cc <inx_ili9881c_800p_prepare+0x10b8>
+    12d0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    12d4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    12d8:      	add	x1, x1, #0x0
+    12dc:      	mov	x0, x20
+    12e0:      	mov	w2, #0x2                // =2
+    12e4:      	bl	0x12e4 <inx_ili9881c_800p_prepare+0x10d0>
+    12e8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    12ec:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    12f0:      	add	x1, x1, #0x0
+    12f4:      	mov	x0, x20
+    12f8:      	mov	w2, #0x2                // =2
+    12fc:      	bl	0x12fc <inx_ili9881c_800p_prepare+0x10e8>
+    1300:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1304:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1308:      	add	x1, x1, #0x0
+    130c:      	mov	x0, x20
+    1310:      	mov	w2, #0x2                // =2
+    1314:      	bl	0x1314 <inx_ili9881c_800p_prepare+0x1100>
+    1318:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    131c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1320:      	add	x1, x1, #0x0
+    1324:      	mov	x0, x20
+    1328:      	mov	w2, #0x2                // =2
+    132c:      	bl	0x132c <inx_ili9881c_800p_prepare+0x1118>
+    1330:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1334:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1338:      	add	x1, x1, #0x0
+    133c:      	mov	x0, x20
+    1340:      	mov	w2, #0x2                // =2
+    1344:      	bl	0x1344 <inx_ili9881c_800p_prepare+0x1130>
+    1348:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    134c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1350:      	add	x1, x1, #0x0
+    1354:      	mov	x0, x20
+    1358:      	mov	w2, #0x2                // =2
+    135c:      	bl	0x135c <inx_ili9881c_800p_prepare+0x1148>
+    1360:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1364:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1368:      	add	x1, x1, #0x0
+    136c:      	mov	x0, x20
+    1370:      	mov	w2, #0x2                // =2
+    1374:      	bl	0x1374 <inx_ili9881c_800p_prepare+0x1160>
+    1378:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    137c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1380:      	add	x1, x1, #0x0
+    1384:      	mov	x0, x20
+    1388:      	mov	w2, #0x2                // =2
+    138c:      	bl	0x138c <inx_ili9881c_800p_prepare+0x1178>
+    1390:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1394:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1398:      	add	x1, x1, #0x0
+    139c:      	mov	x0, x20
+    13a0:      	mov	w2, #0x2                // =2
+    13a4:      	bl	0x13a4 <inx_ili9881c_800p_prepare+0x1190>
+    13a8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    13ac:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    13b0:      	add	x1, x1, #0x0
+    13b4:      	mov	x0, x20
+    13b8:      	mov	w2, #0x2                // =2
+    13bc:      	bl	0x13bc <inx_ili9881c_800p_prepare+0x11a8>
+    13c0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    13c4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    13c8:      	add	x1, x1, #0x0
+    13cc:      	mov	x0, x20
+    13d0:      	mov	w2, #0x2                // =2
+    13d4:      	bl	0x13d4 <inx_ili9881c_800p_prepare+0x11c0>
+    13d8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    13dc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    13e0:      	add	x1, x1, #0x0
+    13e4:      	mov	x0, x20
+    13e8:      	mov	w2, #0x2                // =2
+    13ec:      	bl	0x13ec <inx_ili9881c_800p_prepare+0x11d8>
+    13f0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    13f4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    13f8:      	add	x1, x1, #0x0
+    13fc:      	mov	x0, x20
+    1400:      	mov	w2, #0x2                // =2
+    1404:      	bl	0x1404 <inx_ili9881c_800p_prepare+0x11f0>
+    1408:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    140c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1410:      	add	x1, x1, #0x0
+    1414:      	mov	x0, x20
+    1418:      	mov	w2, #0x2                // =2
+    141c:      	bl	0x141c <inx_ili9881c_800p_prepare+0x1208>
+    1420:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1424:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1428:      	add	x1, x1, #0x0
+    142c:      	mov	x0, x20
+    1430:      	mov	w2, #0x2                // =2
+    1434:      	bl	0x1434 <inx_ili9881c_800p_prepare+0x1220>
+    1438:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    143c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1440:      	add	x1, x1, #0x0
+    1444:      	mov	x0, x20
+    1448:      	mov	w2, #0x2                // =2
+    144c:      	bl	0x144c <inx_ili9881c_800p_prepare+0x1238>
+    1450:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1454:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1458:      	add	x1, x1, #0x0
+    145c:      	mov	x0, x20
+    1460:      	mov	w2, #0x2                // =2
+    1464:      	bl	0x1464 <inx_ili9881c_800p_prepare+0x1250>
+    1468:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    146c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1470:      	add	x1, x1, #0x0
+    1474:      	mov	x0, x20
+    1478:      	mov	w2, #0x2                // =2
+    147c:      	bl	0x147c <inx_ili9881c_800p_prepare+0x1268>
+    1480:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1484:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1488:      	add	x1, x1, #0x0
+    148c:      	mov	x0, x20
+    1490:      	mov	w2, #0x2                // =2
+    1494:      	bl	0x1494 <inx_ili9881c_800p_prepare+0x1280>
+    1498:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    149c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    14a0:      	add	x1, x1, #0x0
+    14a4:      	mov	x0, x20
+    14a8:      	mov	w2, #0x2                // =2
+    14ac:      	bl	0x14ac <inx_ili9881c_800p_prepare+0x1298>
+    14b0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    14b4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    14b8:      	add	x1, x1, #0x0
+    14bc:      	mov	x0, x20
+    14c0:      	mov	w2, #0x2                // =2
+    14c4:      	bl	0x14c4 <inx_ili9881c_800p_prepare+0x12b0>
+    14c8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    14cc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    14d0:      	add	x1, x1, #0x0
+    14d4:      	mov	x0, x20
+    14d8:      	mov	w2, #0x2                // =2
+    14dc:      	bl	0x14dc <inx_ili9881c_800p_prepare+0x12c8>
+    14e0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    14e4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    14e8:      	add	x1, x1, #0x0
+    14ec:      	mov	x0, x20
+    14f0:      	mov	w2, #0x2                // =2
+    14f4:      	bl	0x14f4 <inx_ili9881c_800p_prepare+0x12e0>
+    14f8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    14fc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1500:      	add	x1, x1, #0x0
+    1504:      	mov	x0, x20
+    1508:      	mov	w2, #0x2                // =2
+    150c:      	bl	0x150c <inx_ili9881c_800p_prepare+0x12f8>
+    1510:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1514:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1518:      	add	x1, x1, #0x0
+    151c:      	mov	x0, x20
+    1520:      	mov	w2, #0x2                // =2
+    1524:      	bl	0x1524 <inx_ili9881c_800p_prepare+0x1310>
+    1528:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    152c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1530:      	add	x1, x1, #0x0
+    1534:      	mov	x0, x20
+    1538:      	mov	w2, #0x4                // =4
+    153c:      	bl	0x153c <inx_ili9881c_800p_prepare+0x1328>
+    1540:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1544:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1548:      	add	x1, x1, #0x0
+    154c:      	mov	x0, x20
+    1550:      	mov	w2, #0x2                // =2
+    1554:      	bl	0x1554 <inx_ili9881c_800p_prepare+0x1340>
+    1558:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    155c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1560:      	add	x1, x1, #0x0
+    1564:      	mov	x0, x20
+    1568:      	mov	w2, #0x2                // =2
+    156c:      	bl	0x156c <inx_ili9881c_800p_prepare+0x1358>
+    1570:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1574:      	mov	w0, #0x78               // =120
+    1578:      	bl	0x1578 <inx_ili9881c_800p_prepare+0x1364>
+    157c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1580:      	add	x1, x1, #0x0
+    1584:      	mov	x0, x20
+    1588:      	mov	w2, #0x4                // =4
+    158c:      	bl	0x158c <inx_ili9881c_800p_prepare+0x1378>
+    1590:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1594:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1598:      	add	x1, x1, #0x0
+    159c:      	mov	x0, x20
+    15a0:      	mov	w2, #0x2                // =2
+    15a4:      	bl	0x15a4 <inx_ili9881c_800p_prepare+0x1390>
+    15a8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    15ac:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    15b0:      	add	x1, x1, #0x0
+    15b4:      	mov	x0, x20
+    15b8:      	mov	w2, #0x2                // =2
+    15bc:      	bl	0x15bc <inx_ili9881c_800p_prepare+0x13a8>
+    15c0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    15c4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    15c8:      	add	x1, x1, #0x0
+    15cc:      	mov	x0, x20
+    15d0:      	mov	w2, #0x3                // =3
+    15d4:      	bl	0x15d4 <inx_ili9881c_800p_prepare+0x13c0>
+    15d8:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    15dc:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    15e0:      	add	x1, x1, #0x0
+    15e4:      	mov	x0, x20
+    15e8:      	mov	w2, #0x2                // =2
+    15ec:      	bl	0x15ec <inx_ili9881c_800p_prepare+0x13d8>
+    15f0:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    15f4:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    15f8:      	add	x1, x1, #0x0
+    15fc:      	mov	x0, x20
+    1600:      	mov	w2, #0x2                // =2
+    1604:      	bl	0x1604 <inx_ili9881c_800p_prepare+0x13f0>
+    1608:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    160c:      	mov	w0, #0x3c               // =60
+    1610:      	bl	0x1610 <inx_ili9881c_800p_prepare+0x13fc>
+    1614:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1618:      	add	x1, x1, #0x0
+    161c:      	mov	x0, x20
+    1620:      	mov	w2, #0x2                // =2
+    1624:      	bl	0x1624 <inx_ili9881c_800p_prepare+0x1410>
+    1628:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    162c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1630:      	add	x1, x1, #0x0
+    1634:      	mov	x0, x20
+    1638:      	mov	w2, #0x2                // =2
+    163c:      	bl	0x163c <inx_ili9881c_800p_prepare+0x1428>
+    1640:      	tbnz	x0, #0x3f, 0x1658 <inx_ili9881c_800p_prepare+0x1444>
+    1644:      	mov	w0, #0x2710             // =10000
+    1648:      	mov	w1, #0x2af8             // =11000
+    164c:      	mov	w2, #0x2                // =2
+    1650:      	bl	0x1650 <inx_ili9881c_800p_prepare+0x143c>
+    1654:      	b	0x165c <inx_ili9881c_800p_prepare+0x1448>
+    1658:      	tbnz	w0, #0x1f, 0x167c <inx_ili9881c_800p_prepare+0x1468>
+    165c:      	mov	w0, wzr
+    1660:      	mov	w8, #0x1                // =1
+    1664:      	strb	w8, [x19, #0x84]
+    1668:      	ldp	x20, x19, [sp, #0x20]
+    166c:      	ldr	x21, [sp, #0x10]
+    1670:      	ldp	x29, x30, [sp], #0x30
+    1674:      	ldr	x30, [x18, #-0x8]!
+    1678:      	ret
+    167c:      	mov	x20, x0
+    1680:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1684:      	add	x1, x1, #0x0
+    1688:      	add	x0, x21, #0x8
+    168c:      	mov	w2, w20
+    1690:      	bl	0x1690 <inx_ili9881c_800p_prepare+0x147c>
+    1694:      	ldr	x0, [x19, #0x78]
+    1698:      	mov	w1, #0x1                // =1
+    169c:      	bl	0x169c <inx_ili9881c_800p_prepare+0x1488>
+    16a0:      	mov	x0, x20
+    16a4:      	b	0x1668 <inx_ili9881c_800p_prepare+0x1454>

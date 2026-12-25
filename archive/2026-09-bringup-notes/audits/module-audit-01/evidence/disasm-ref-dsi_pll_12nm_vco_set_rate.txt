@@ -1,0 +1,372 @@
+
+Disassembly of section .text:
+
+000000000008023c <dsi_pll_12nm_vco_set_rate>:
+   8023c:      	nop
+   80240:      	nop
+   80244:      	mov	x8, #-0x9401            // =-37889
+   80248:      	mov	x9, #-0xca01            // =-51713
+   8024c:      	movk	x8, #0x88ca, lsl #16
+   80250:      	movk	x9, #0xc465, lsl #16
+   80254:      	add	x8, x1, x8
+   80258:      	cmp	x8, x9
+   8025c:      	b.hs	0x80268 <dsi_pll_12nm_vco_set_rate+0x2c>
+   80260:      	mov	w0, #-0x16              // =-22
+   80264:      	ret
+   80268:      	mov	w11, #0x7c00            // =31744
+   8026c:      	mov	x13, #0x4b03            // =19203
+   80270:      	mov	w9, #0x3d00             // =15616
+   80274:      	movk	w11, #0x92, lsl #16
+   80278:      	movk	x13, #0x979b, lsl #16
+   8027c:      	movk	w9, #0x3bf0, lsl #16
+   80280:      	add	x8, x11, x1, lsl #2
+   80284:      	movk	x13, #0x23b0, lsl #32
+   80288:      	mov	w12, #0x2100            // =8448
+   8028c:      	movk	x13, #0xdfb, lsl #48
+   80290:      	mov	w10, #0xd1              // =209
+   80294:      	movk	w12, #0x76e0, lsl #16
+   80298:      	umulh	x8, x8, x13
+   8029c:      	cmp	x1, x9
+   802a0:      	mov	w9, #0x1a0              // =416
+   802a4:      	adrp	x17, 0x80000 <dsi_pll_12nm_vco_unprepare+0x94>
+   802a8:      	add	x17, x17, #0x0
+   802ac:      	lsr	x8, x8, #20
+   802b0:      	csel	x8, x10, x8, lo
+   802b4:      	cmp	x1, x12
+   802b8:      	mov	w12, #0x3e00            // =15872
+   802bc:      	movk	w12, #0x49, lsl #16
+   802c0:      	csel	x14, x8, x9, lo
+   802c4:      	mov	w10, #0xde83            // =56963
+   802c8:      	mul	x9, x14, x12
+   802cc:      	movk	w10, #0x431b, lsl #16
+   802d0:      	mov	w1, #0x3e               // =62
+   802d4:      	lsr	x8, x9, #2
+   802d8:      	lsr	x15, x9, #3
+   802dc:      	mul	x16, x8, x10
+   802e0:      	ldr	x8, [x0, #0x18]
+   802e4:      	mul	x15, x15, x10
+   802e8:      	ldr	x10, [x8, #0x8]
+   802ec:      	add	x8, x10, #0x28c
+   802f0:      	lsr	x16, x16, #50
+   802f4:      	lsr	x15, x15, #49
+   802f8:      	ldurh	w2, [x17, #-0x2]
+   802fc:      	cmp	w2, w15
+   80300:      	b.hi	0x80318 <dsi_pll_12nm_vco_set_rate+0xdc>
+   80304:      	subs	x1, x1, #0x1
+   80308:      	add	x17, x17, #0x4
+   8030c:      	b.ne	0x802f8 <dsi_pll_12nm_vco_set_rate+0xbc>
+   80310:      	mov	w1, #0xc9               // =201
+   80314:      	b	0x80320 <dsi_pll_12nm_vco_set_rate+0xe4>
+   80318:      	ldrb	w15, [x17]
+   8031c:      	orr	w1, w15, #0x80
+   80320:      	cmp	x14, #0x9c5
+   80324:      	mov	w17, #0x72f             // =1839
+   80328:      	dmb	oshst
+   8032c:      	add	x2, x10, #0x3e8
+   80330:      	csel	w3, w17, wzr, lo
+   80334:      	mov	w17, #0x1               // =1
+   80338:      	str	w17, [x2]
+   8033c:      	dmb	oshst
+   80340:      	add	x2, x10, #0x3f8
+   80344:      	mov	w5, #0x5                // =5
+   80348:      	str	w5, [x2]
+   8034c:      	dmb	oshst
+   80350:      	cmp	x14, #0x683
+   80354:      	mov	w4, #0x523              // =1315
+   80358:      	str	w17, [x8]
+   8035c:      	dmb	oshst
+   80360:      	csel	w3, w4, w3, lo
+   80364:      	add	x2, x10, #0x110
+   80368:      	str	w1, [x2]
+   8036c:      	dmb	oshst
+   80370:      	and	w1, w3, #0xff
+   80374:      	add	x2, x10, #0x290
+   80378:      	str	w1, [x2]
+   8037c:      	dmb	oshst
+   80380:      	lsr	w3, w3, #7
+   80384:      	add	x1, x10, #0x328
+   80388:      	str	w3, [x1]
+   8038c:      	dmb	oshst
+   80390:      	add	x1, x10, #0x64
+   80394:      	mov	w2, #0x30               // =48
+   80398:      	str	w2, [x1]
+   8039c:      	dmb	oshst
+   803a0:      	and	w1, w14, #0x3f
+   803a4:      	add	x2, x10, #0x60
+   803a8:      	str	w1, [x2]
+   803ac:      	dmb	oshst
+   803b0:      	ubfx	w3, w14, #6, #6
+   803b4:      	add	x1, x10, #0x2e8
+   803b8:      	str	w3, [x1]
+   803bc:      	dmb	oshst
+   803c0:      	add	x1, x10, #0x5c
+   803c4:      	mov	w2, #0x60               // =96
+   803c8:      	str	w2, [x1]
+   803cc:      	dmb	oshst
+   803d0:      	add	x1, x10, #0x38
+   803d4:      	str	w5, [x1]
+   803d8:      	dmb	oshst
+   803dc:      	mov	w15, wzr
+   803e0:      	add	x1, x10, #0x3c
+   803e4:      	str	w15, [x1]
+   803e8:      	dmb	oshst
+   803ec:      	add	x1, x10, #0x4c
+   803f0:      	mov	w2, #0x10               // =16
+   803f4:      	str	w2, [x1]
+   803f8:      	dmb	oshst
+   803fc:      	sub	w16, w16, #0x5dd
+   80400:      	add	x1, x10, #0x7c
+   80404:      	mov	w2, #0x3                // =3
+   80408:      	str	w2, [x1]
+   8040c:      	dmb	oshst
+   80410:      	cmp	w16, #0x3e8
+   80414:      	mov	w16, #0x40              // =64
+   80418:      	add	x1, x10, #0x44
+   8041c:      	mov	w3, #0x50               // =80
+   80420:      	str	w3, [x1]
+   80424:      	dmb	oshst
+   80428:      	umulh	x13, x9, x13
+   8042c:      	csel	w16, wzr, w16, lo
+   80430:      	add	x1, x10, #0x280
+   80434:      	str	w16, [x1]
+   80438:      	dmb	oshst
+   8043c:      	add	x16, x10, #0x50
+   80440:      	str	w17, [x16]
+   80444:      	dmb	oshst
+   80448:      	add	x16, x8, #0x58
+   8044c:      	str	w15, [x16]
+   80450:      	add	x15, x10, #0x54
+   80454:      	dmb	oshst
+   80458:      	mov	w16, #0xff              // =255
+   8045c:      	str	w16, [x15]
+   80460:      	add	x15, x10, #0x58
+   80464:      	dmb	oshst
+   80468:      	lsr	x13, x13, #20
+   8046c:      	lsr	x14, x14, #2
+   80470:      	str	w2, [x15]
+   80474:      	mov	w15, #0xf800            // =63488
+   80478:      	mov	w17, #0x64              // =100
+   8047c:      	movk	w15, #0x124, lsl #16
+   80480:      	mul	x14, x14, x17
+   80484:      	dmb	oshst
+   80488:      	add	x16, x10, #0x6c
+   8048c:      	msub	x13, x13, x15, x9
+   80490:      	mov	w15, #0xc               // =12
+   80494:      	str	w15, [x16]
+   80498:      	dmb	oshst
+   8049c:      	add	x15, x10, #0x74
+   804a0:      	mov	w16, #0x2               // =2
+   804a4:      	str	w16, [x15]
+   804a8:      	cmp	x13, x12
+   804ac:      	b.lo	0x804f8 <dsi_pll_12nm_vco_set_rate+0x2bc>
+   804b0:      	cmp	x13, x11
+   804b4:      	b.hs	0x804c8 <dsi_pll_12nm_vco_set_rate+0x28c>
+   804b8:      	mov	w11, #0xc200            // =49664
+   804bc:      	add	x14, x14, #0x19
+   804c0:      	movk	w11, #0xffb6, lsl #16
+   804c4:      	b	0x804f4 <dsi_pll_12nm_vco_set_rate+0x2b8>
+   804c8:      	mov	w11, #0xb9ff            // =47615
+   804cc:      	movk	w11, #0xdb, lsl #16
+   804d0:      	cmp	x13, x11
+   804d4:      	b.hi	0x804e8 <dsi_pll_12nm_vco_set_rate+0x2ac>
+   804d8:      	mov	w11, #0x8400            // =33792
+   804dc:      	add	x14, x14, #0x32
+   804e0:      	movk	w11, #0xff6d, lsl #16
+   804e4:      	b	0x804f4 <dsi_pll_12nm_vco_set_rate+0x2b8>
+   804e8:      	mov	w11, #0x4600            // =17920
+   804ec:      	add	x14, x14, #0x4b
+   804f0:      	movk	w11, #0xff24, lsl #16
+   804f4:      	add	x13, x13, x11
+   804f8:      	mov	w11, #0xf800            // =63488
+   804fc:      	mov	w16, #0xf800            // =63488
+   80500:      	mov	w12, w9
+   80504:      	movk	w11, #0x124, lsl #16
+   80508:      	movk	w16, #0x124, lsl #16
+   8050c:      	mov	w15, w16
+   80510:      	udiv	w16, w12, w16
+   80514:      	msub	w16, w16, w15, w12
+   80518:      	mov	w12, w15
+   8051c:      	cbnz	w16, 0x8050c <dsi_pll_12nm_vco_set_rate+0x2d0>
+   80520:      	mov	x16, #0x3d71            // =15729
+   80524:      	mov	w12, #0x27100000        // =655360000
+   80528:      	ubfiz	x17, x13, #17, #32
+   8052c:      	movk	x16, #0xd70a, lsl #16
+   80530:      	mul	x12, x14, x12
+   80534:      	udiv	w11, w11, w15
+   80538:      	movk	x16, #0x70a3, lsl #32
+   8053c:      	mov	w2, #0x3000             // =12288
+   80540:      	add	x13, x8, #0x108
+   80544:      	movk	x16, #0xa3d, lsl #48
+   80548:      	movk	w2, #0x1ec, lsl #16
+   8054c:      	dmb	oshst
+   80550:      	umulh	x16, x14, x16
+   80554:      	mov	x14, #0xcefd            // =52989
+   80558:      	mov	w15, #0x27              // =39
+   8055c:      	movk	x14, #0x8461, lsl #16
+   80560:      	str	w15, [x13]
+   80564:      	mov	x3, #0x6961             // =26977
+   80568:      	movk	x14, #0x7711, lsl #32
+   8056c:      	movk	x3, #0x12f3, lsl #16
+   80570:      	dmb	oshst
+   80574:      	movk	x14, #0xabcc, lsl #48
+   80578:      	movk	x3, #0x6476, lsl #32
+   8057c:      	add	x4, x10, #0x3b0
+   80580:      	umulh	x1, x12, x14
+   80584:      	mov	x14, #0xb02f            // =45103
+   80588:      	movk	x3, #0x1bf, lsl #48
+   8058c:      	movk	x14, #0x79b4, lsl #16
+   80590:      	sub	w15, w16, #0x20
+   80594:      	movk	x14, #0x3b09, lsl #32
+   80598:      	and	w16, w15, #0xff
+   8059c:      	str	w16, [x4]
+   805a0:      	movk	x14, #0xdfb2, lsl #48
+   805a4:      	add	x16, x8, #0x128
+   805a8:      	dmb	oshst
+   805ac:      	umulh	x12, x17, x14
+   805b0:      	ubfx	w15, w15, #8, #8
+   805b4:      	str	w15, [x16]
+   805b8:      	ubfx	x5, x1, #26, #32
+   805bc:      	lsr	x16, x1, #26
+   805c0:      	dmb	oshst
+   805c4:      	add	x4, x10, #0x398
+   805c8:      	ubfx	x15, x1, #26, #8
+   805cc:      	str	w15, [x4]
+   805d0:      	umull	x2, w5, w2
+   805d4:      	mov	w5, #0xf800             // =63488
+   805d8:      	dmb	oshst
+   805dc:      	movk	w5, #0x124, lsl #16
+   805e0:      	ubfx	w4, w16, #8, #8
+   805e4:      	ubfx	w16, w16, #16, #4
+   805e8:      	lsr	x13, x12, #24
+   805ec:      	add	x1, x10, #0x3a0
+   805f0:      	add	x15, x10, #0x3a8
+   805f4:      	umulh	x2, x2, x3
+   805f8:      	add	x3, x8, #0x118
+   805fc:      	lsr	w12, w12, #24
+   80600:      	umsubl	x17, w13, w5, x17
+   80604:      	add	x5, x8, #0x110
+   80608:      	str	w4, [x5]
+   8060c:      	dmb	oshst
+   80610:      	add	x4, x8, #0x120
+   80614:      	add	x5, x10, #0x360
+   80618:      	str	w16, [x1]
+   8061c:      	dmb	oshst
+   80620:      	add	x1, x8, #0xd8
+   80624:      	mul	x17, x17, x11
+   80628:      	ubfx	x16, x2, #17, #8
+   8062c:      	str	w16, [x3]
+   80630:      	dmb	oshst
+   80634:      	ubfx	w13, w13, #8, #8
+   80638:      	add	x16, x10, #0x368
+   8063c:      	umulh	x14, x17, x14
+   80640:      	lsr	x17, x2, #17
+   80644:      	mov	x2, #0x34db             // =13531
+   80648:      	movk	x2, #0xd7b6, lsl #16
+   8064c:      	movk	x2, #0xde82, lsl #32
+   80650:      	ubfx	w3, w17, #8, #8
+   80654:      	str	w3, [x15]
+   80658:      	movk	x2, #0x431b, lsl #48
+   8065c:      	dmb	oshst
+   80660:      	ubfx	w17, w17, #16, #5
+   80664:      	umulh	x2, x9, x2
+   80668:      	str	w17, [x4]
+   8066c:      	dmb	oshst
+   80670:      	lsr	x15, x14, #24
+   80674:      	str	w12, [x5]
+   80678:      	dmb	oshst
+   8067c:      	str	w13, [x1]
+   80680:      	dmb	oshst
+   80684:      	lsr	w14, w14, #24
+   80688:      	ubfx	w12, w15, #8, #8
+   8068c:      	str	w14, [x16]
+   80690:      	dmb	oshst
+   80694:      	add	x13, x8, #0xe0
+   80698:      	and	w15, w11, #0xff
+   8069c:      	str	w12, [x13]
+   806a0:      	dmb	oshst
+   806a4:      	ubfx	w12, w11, #8, #8
+   806a8:      	lsr	x11, x2, #21
+   806ac:      	add	x14, x10, #0x370
+   806b0:      	str	w15, [x14]
+   806b4:      	add	x8, x8, #0xe8
+   806b8:      	dmb	oshst
+   806bc:      	str	w12, [x8]
+   806c0:      	sub	x8, x11, #0x444
+   806c4:      	cmp	x8, #0x9f
+   806c8:      	b.hs	0x806d4 <dsi_pll_12nm_vco_set_rate+0x498>
+   806cc:      	mov	w11, #0x62              // =98
+   806d0:      	b	0x806f8 <dsi_pll_12nm_vco_set_rate+0x4bc>
+   806d4:      	sub	x8, x11, #0x3b6
+   806d8:      	cmp	x8, #0x8e
+   806dc:      	b.hs	0x806e8 <dsi_pll_12nm_vco_set_rate+0x4ac>
+   806e0:      	mov	w11, #0x63              // =99
+   806e4:      	b	0x806f8 <dsi_pll_12nm_vco_set_rate+0x4bc>
+   806e8:      	sub	x8, x11, #0x2c8
+   806ec:      	cmp	x8, #0xee
+   806f0:      	b.hs	0x80744 <dsi_pll_12nm_vco_set_rate+0x508>
+   806f4:      	mov	w11, #0x61              // =97
+   806f8:      	dmb	oshst
+   806fc:      	add	x12, x10, #0x48
+   80700:      	str	w11, [x12]
+   80704:      	dmb	oshst
+   80708:      	add	x11, x10, #0x70
+   8070c:      	mov	w12, #0x10              // =16
+   80710:      	str	w12, [x11]
+   80714:      	dmb	oshst
+   80718:      	add	x11, x10, #0x3f8
+   8071c:      	mov	w12, #0x45              // =69
+   80720:      	str	w12, [x11]
+   80724:      	dmb	oshst
+   80728:      	add	x10, x10, #0x3b8
+   8072c:      	mov	w11, #0x5               // =5
+   80730:      	str	w11, [x10]
+   80734:      	dsb	st
+   80738:      	str	x9, [x0, #0x20]
+   8073c:      	mov	w0, wzr
+   80740:      	ret
+   80744:      	sub	x8, x11, #0x222
+   80748:      	cmp	x8, #0xa6
+   8074c:      	b.lo	0x806cc <dsi_pll_12nm_vco_set_rate+0x490>
+   80750:      	sub	x8, x11, #0x1db
+   80754:      	cmp	x8, #0x47
+   80758:      	b.lo	0x806e0 <dsi_pll_12nm_vco_set_rate+0x4a4>
+   8075c:      	sub	x8, x11, #0x164
+   80760:      	cmp	x8, #0x77
+   80764:      	b.lo	0x806f4 <dsi_pll_12nm_vco_set_rate+0x4b8>
+   80768:      	sub	x8, x11, #0x111
+   8076c:      	cmp	x8, #0x53
+   80770:      	b.lo	0x806cc <dsi_pll_12nm_vco_set_rate+0x490>
+   80774:      	sub	x8, x11, #0xed
+   80778:      	cmp	x8, #0x24
+   8077c:      	b.lo	0x806e0 <dsi_pll_12nm_vco_set_rate+0x4a4>
+   80780:      	sub	x8, x11, #0xb2
+   80784:      	cmp	x8, #0x3b
+   80788:      	b.lo	0x806f4 <dsi_pll_12nm_vco_set_rate+0x4b8>
+   8078c:      	sub	x8, x11, #0x88
+   80790:      	cmp	x8, #0x2a
+   80794:      	b.lo	0x806cc <dsi_pll_12nm_vco_set_rate+0x490>
+   80798:      	sub	x8, x11, #0x76
+   8079c:      	cmp	x8, #0x12
+   807a0:      	b.lo	0x806e0 <dsi_pll_12nm_vco_set_rate+0x4a4>
+   807a4:      	sub	x8, x11, #0x59
+   807a8:      	cmp	x8, #0x1d
+   807ac:      	b.lo	0x806f4 <dsi_pll_12nm_vco_set_rate+0x4b8>
+   807b0:      	sub	x8, x11, #0x44
+   807b4:      	cmp	x8, #0x15
+   807b8:      	b.lo	0x806cc <dsi_pll_12nm_vco_set_rate+0x490>
+   807bc:      	sub	x8, x11, #0x39
+   807c0:      	cmp	x8, #0xb
+   807c4:      	b.lo	0x806e0 <dsi_pll_12nm_vco_set_rate+0x4a4>
+   807c8:      	sub	x8, x11, #0x2c
+   807cc:      	cmp	x8, #0xd
+   807d0:      	mov	w8, #0x61               // =97
+   807d4:      	cinc	w11, w8, hs
+   807d8:      	b	0x806f8 <dsi_pll_12nm_vco_set_rate+0x4bc>
+   807dc:      	ldar	w8, [x20]
+   807e0:      	ldar	w3, [x20]
+   807e4:      	ldar	w9, [x8]
+   807e8:      	ldar	w9, [x8]
+   807ec:      	ldar	w10, [x9]
+   807f0:      	ldar	w8, [x9]
+   807f4:      	ldar	w9, [x9]
+   807f8:      	ldar	w10, [x8]

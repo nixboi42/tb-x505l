@@ -1,0 +1,4 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1       251G   44G  195G  19% /work
+/dev/sda1       251G   44G  195G  19% /work
+/dev/sdb3        59G   13G   44G  23% /

@@ -1,0 +1,4 @@
+M	arch/arm64/boot/dts/qcom/pmi632.dtsi
+M	arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+M	drivers/power/supply/Kconfig
+M	drivers/power/supply/Makefile

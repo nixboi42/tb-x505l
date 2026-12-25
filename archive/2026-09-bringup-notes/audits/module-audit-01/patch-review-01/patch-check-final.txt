@@ -1,0 +1,3 @@
+patch3_check=0
+patch3_apply=0
+all_three_sources_match_validation_tree=1

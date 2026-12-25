@@ -1,0 +1,5 @@
+path`tbytes`tsha256
+payload/dtb/sdm429-lenovo-tbx505x.dtb	52527	4eeb4cce8d3c4e4614e2b282240229adfdd4d7e5c92df5334b38d751ba2d634d
+payload/modules/msm.ko	27985136	03e6215e182195bf99d67ed5c34471b08796f45c1a9423e875bb058d09c8473a
+payload/modules/panel-inx-ili9881c-800p.ko	404968	ee1dbdc2e88243afc637e152707b4cb4ed00dae50b12b9f78b46c72928023e8e
+payload/modules/ubwc_config.ko	161648	25b2e8dc3de6b4745f44ead0373807d36b774a817426cee3cb1c6555e810f60c

@@ -1,0 +1,10 @@
+PASS 00-preflight.sh
+PASS 01-capture-baseline.sh
+PASS 10-stage-a-install-dtb.sh
+PASS 11-stage-a-verify.sh
+PASS 20-stage-b-preflight.sh
+PASS 21-stage-b-native-probe.sh
+PASS 22-stage-b-capture.sh
+PASS 90-capture-everything.sh
+PASS 99-rollback.sh
+PASS common.sh

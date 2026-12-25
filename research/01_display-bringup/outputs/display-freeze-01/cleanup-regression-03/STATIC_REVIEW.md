@@ -1,0 +1,13 @@
+# SET_A subtraction static review: PASS
+
+Full working-baseline identity and nine-file-only delta passed; see before/after receipts. Exact diff: nine files, 383 deleted lines and two inserted lines. The insertions preserve existing behavior: original PM get without a diagnostic return local, and direct invocation of the original generated imageblit callback instead of its trace wrapper. Existing fillrect/copyarea assignments remain explicit and identical.
+
+All eight non-host file differences were reviewed against the frozen-versus-clean complete hunks. They contain diagnostic readers/counters/logs, sampler lifecycle/hooks and framebuffer sampling only. Functional routing/programming, IRQ clears/masks/traversal, encoder timing-enable and its lock, vblank/frame callbacks, commit-PM references, wait timeouts/error returns, and actual rendering/damage behavior remain unchanged. The host delta is exactly four read-only sampler reader definitions, three sampling-only includes and two diagnostic sampler stop calls. Other host code and structure layout are unchanged.
+
+PHY files and provider trace header are byte-identical to the current working subtraction source. No post-PHY readback is restored. Panel, UBWC, DTS, VCCA, OPP retention, PM/clock error handling, clocks/mode/packetization/DSI flags/regulator operations and waits remain identical. No added sleep/delay, barrier, register read/write, retry, clock change or return-value modification.
+
+Include/dependency audit: the encoder no longer includes the timer implementation; therefore no sampler timer, workqueue/release action or sampling IRQ hook is registered. Host no longer requires sampling data headers. Their dormant disk files are not compiled via another path. Shared TBX06 logger and TBX04 provider header remain for SET_B. There is no diagnostic-held PM/clock vote. Removing a result-only local from commit-PM does not remove its PM call.
+
+Optimization audit: CONFIG_LTO_NONE=y and configuration unchanged. Removed reader/timer/FB routines are diagnostic-only; no functional return, memory store, register write, lifetime reference or result-dependent control flow consumes their output. Removing their definitions/consumers may remove diagnostic code/data, as intended, but no intended functional computation is made dead. Normal machine-code layout/register allocation can change when recompiling; byte-identical assembly is not asserted.
+
+`git apply --check` against the verified working subtraction source and `git diff --check` passed. No accepted clean/frozen/working baseline is edited. Build and hardware gates remain separate requirements. No tablet access occurred during this audit.

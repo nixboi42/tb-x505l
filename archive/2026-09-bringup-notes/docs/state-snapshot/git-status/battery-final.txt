@@ -1,0 +1,8 @@
+ M arch/arm64/boot/dts/qcom/pmi632.dtsi
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/power/supply/Kconfig
+ M drivers/power/supply/Makefile
+?? Documentation/devicetree/bindings/power/supply/qcom,pmi632-qg-monitor.yaml
+?? Documentation/devicetree/bindings/power/supply/qcom,pmi632-smb5-monitor.yaml
+?? drivers/power/supply/pmi632-qg-monitor.c
+?? drivers/power/supply/pmi632-smb5-monitor.c

@@ -1,0 +1,63 @@
+==== /work/tbx505x/worktrees/display-clang22-src
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/gpu/drm/msm/Kconfig
+ M drivers/gpu/drm/msm/Makefile
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+ M drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+ M drivers/soc/qcom/ubwc_config.c
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+==== /work/tbx505x/worktrees/display-cold
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/clk/qcom/clk-rcg.h
+ M drivers/clk/qcom/clk-rcg2.c
+ M drivers/gpu/drm/msm/Kconfig
+ M drivers/gpu/drm/msm/Makefile
+ M drivers/gpu/drm/msm/dsi/dsi_host.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+ M drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+ M drivers/soc/qcom/ubwc_config.c
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+==== /work/tbx505x/src/msm89x7-linux
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/gpu/drm/msm/Kconfig
+ M drivers/gpu/drm/msm/Makefile
+ M drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+ M drivers/gpu/drm/msm/dsi/dsi.c
+ M drivers/gpu/drm/msm/dsi/dsi_host.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+ M drivers/gpu/drm/msm/msm_kms.c
+ M drivers/gpu/drm/msm/msm_mdss.c
+ M drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+ M drivers/soc/qcom/ubwc_config.c
+ D include/uapi/linux/netfilter/xt_CONNMARK.h
+ D include/uapi/linux/netfilter/xt_DSCP.h
+ D include/uapi/linux/netfilter/xt_MARK.h
+ D include/uapi/linux/netfilter/xt_RATEEST.h
+ D include/uapi/linux/netfilter/xt_TCPMSS.h
+ D include/uapi/linux/netfilter_ipv4/ipt_ECN.h
+ D include/uapi/linux/netfilter_ipv4/ipt_TTL.h
+ D include/uapi/linux/netfilter_ipv6/ip6t_HL.h
+ D net/netfilter/xt_DSCP.c
+ D net/netfilter/xt_HL.c
+ D net/netfilter/xt_RATEEST.c
+ D net/netfilter/xt_TCPMSS.c
+ D tools/memory-model/litmus-tests/Z6.0+pooncelock+poonceLock+pombonce.litmus
+?? arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts.orig
+?? catalog-
+?? dev
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c.old-experimental
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c.pre-handoff
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c.pre-pll
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c.pre-relock
+?? drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c.pre-handoff
+?? hw_mdp
+?? hw_vbif
+?? mdp,
+?? mmio,
+?? mode_config.cursor_height
+?? mode_config.cursor_width
+?? vbif

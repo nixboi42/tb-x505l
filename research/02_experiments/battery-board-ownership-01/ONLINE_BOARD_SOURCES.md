@@ -1,0 +1,24 @@
+# Online board sources and access results
+
+Search date: 2026-10-06. Queries cover model names, the three exact stock identifiers, charger part numbers, pogo/dock, repair archives, and the newly observed LLGM402 board number. Raw web-tool results are preserved as raw/web-*.json; raw/download-*-receipt.json records actual HTTP responses, redirects, bytes and SHA-256 values. queries/online-search-log.json records the query terms. Cached search metadata can differ from live pages; live download receipts take precedence for access status.
+
+| Candidate | Listing metadata | Access / inspected content | Authority decision |
+| --- | --- | --- | --- |
+| [HalabTech TB-X505X Chip Level Repair.zip](https://support.halabtech.com/index.php?a=downloads&b=file&id=641497) | 1.53 GB; 2022-07-07 10:17:47 | Detail HTML saved. Download c=download&id=641497 redirects to login. No archive listing/content recovered. | UNKNOWN until contents and PCB variant are inspected |
+| [HalabTech TB-X505 SCHEMATICS RAR](https://support.halabtech.com/index.php?a=downloads&b=file&id=197858) | 3.00 MB; 2019-11-27 21:44:42 | Detail HTML saved; download redirects to login. | UNKNOWN; X505 family filename only |
+| [FirmwareDrive schematic ZIP](https://firmwaredrive.com/index.php?a=downloads&b=file&id=60646) | 2.60 MB; 2024-03-29 17:38:28 | Download redirects to login and returns HTTP 403. | UNKNOWN; no file retrieved |
+| [EasyFirmware circuit ZIP listing](https://forum.imeisource.com/threads/lenovo_tb-x505_circuit_schematic-zip-easy-firmware-update.90617/post-242199) | 1.91 MB; 2022-04-22 21:36 | Cached announcement only; live forum URL redirects to unrelated home page. Direct public EasyFirmware search failed TLS issuer verification. | UNKNOWN |
+| [EasyFirmware PCBA_SBOM ZIP listing](https://forum.imeisource.com/threads/lenovo_tb-x505_pcba_sbom-zip-easy-firmware-update.90625/post-242207) | 43.62 KB; 2022-04-22 21:36 | Cached announcement only; no BOM recovered. | UNKNOWN |
+| [EasyFirmware MB_CAD ZIP listing](https://forum.imeisource.com/threads/lenovo_tb-x505_mb_cad-zip-easy-firmware-update.90624/post-242206) | 165.85 KB; 2022-04-22 21:36 | Cached announcement only; no CAD recovered. | UNKNOWN |
+| EasyFirmware block diagram / exploded view | 742.20 KB / 488.24 KB; 2022-04-22 21:36 | Cached announcements, not inspected diagrams. | UNKNOWN |
+| [FCC internal photographs](https://fccid.io/O57TBX505F/Internal-Photos/Internal-photos-part-3-4255889) | Submission 4255889; EP912606 Rev. 01; 2019-04-25 | PDF recovered at the public content-addressed URL, hash matches published hash; all 20 pages indexed and visually reviewed. | SAME_FAMILY_BOARD, TB-X505F |
+| [Lenovo parts catalog](https://pcsupport.lenovo.com/us/en/products/tablets/m-series-tablets/tab-m10-hd/za52/parts) | X505 F/L/X family; pogo FPC 5F78C14579 / 6680AA000170 | Public catalog identifies replacement assemblies. Its Schematic tab is a parts diagram, not circuit nets. | SAME_FAMILY_BOARD catalog, not exact population proof |
+| [Lenovo PSREF](https://psref.lenovo.com/syspool/Sys/PDF/Lenovo_Tablets/Tab_M10/Tab_M10_Spec.html) | Tab M10 family; updated 2022-12-21 | Public manufacturer specifications: pogo connector and 5V/2A adapter options; no charger circuit. | SAME_FAMILY_BOARD specification |
+| [X505X mainboard reseller](https://www.ipc-computer.de/notebook-ersatzteile/mainboards/mainboard-5b28c14718-145210140) | 5B28C14718 / 6818AA000290, X505X 2+32G | Cached descriptive listing; not a photographed/revision-matched BOM for this unit. | UNKNOWN physical match |
+| [X505X used board photos](https://www.ebay.com/itm/133574674093) | Seller labels it X505X | Page fetch 403. Image/browser inspection could not be completed: CUA initialization failed before creating a tab. | UNKNOWN; no visual claim made |
+
+No mirror yielding exact/shared-board schematic, boardview or BOM contents was found by these queries. This is a search outcome, not a claim that no such document exists. The P400 laptop LA-9601P material is an unrelated Intel notebook; generic Snapdragon reference designs, X605/X606/X705 models and marketing compatibility lists were rejected as routing proof.
+
+FCC family exhibit metadata also lists schematic and parts-list entries as metadata-only, without publicly recovered circuit contents. No access restriction was bypassed; no login, subscription, account creation, contact or purchase occurred. Shell network was initially blocked, then public-document retrieval succeeded with approved network access. Source-site login/403 failures remained.
+
+Recovered PDF: documents/fccid-public-pdf-candidate.pdf, **6,018,601 bytes**, SHA-256 **07536747d39113f4197949b34d686b851b8da28aaef0c7753c4bb9eb9bf6e034**. The HTML metadata advertised 6,013,631 bytes; the actual recovered size differs, while the hash matches. Preserve the actual bytes and receipt rather than rewriting that discrepancy.

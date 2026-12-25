@@ -1,0 +1,196 @@
+### msm.ko
+There are 74 section headers, starting at offset 0x1aa4220:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .altinstructions  PROGBITS        0000000000000000 000040 00363c 00   A  0   0  8
+  [ 2] __bug_table       PROGBITS        0000000000000000 003680 001bcc 00  WA  0   0  8
+  [ 3] __jump_table      PROGBITS        0000000000000000 005250 0007a0 00  WA  0   0  8
+  [ 4] __patchable_function_entries PROGBITS        0000000000000000 0059f0 002af0 00 WAL  5   0  8
+  [ 5] .text             PROGBITS        0000000000000000 0084e0 083214 00  AX  0   0  4
+  [ 6] .bss              NOBITS          0000000000000000 08b6f8 0000d8 00  WA  0   0  8
+  [ 7] .data             PROGBITS        0000000000000000 08b6f8 008a80 00  WA  0   0  8
+  [ 8] .rodata           PROGBITS        0000000000000000 094178 0436dc 00 AMS  0   0  8
+  [ 9] .plt              PROGBITS        0000000000000000 0d7860 000001 00   A  0   0 16
+  [10] .init.plt         PROGBITS        0000000000000000 0d7861 000001 00   A  0   0  1
+  [11] .text.ftrace_trampoline PROGBITS        0000000000000000 0d7862 000001 00   A  0   0  1
+  [12] .init.text.ftrace_trampoline PROGBITS        0000000000000000 0d7863 000001 00   A  0   0  1
+  [13] .rela.text        RELA            0000000000000000 0df258 05dcc0 18   I 71   5  8
+  [14] .rela__patchable_function_entries RELA            0000000000000000 13cf18 0080d0 18   I 71   4  8
+  [15] .rela.data        RELA            0000000000000000 144fe8 0059b8 18   I 71   7  8
+  [16] .rela.rodata      RELA            0000000000000000 14a9a0 014bc8 18   I 71   8  8
+  [17] .debug_loclists   PROGBITS        0000000000000000 15f568 097689 00      0   0  1
+  [18] .debug_abbrev     PROGBITS        0000000000000000 1f6bf1 02d5e7 00      0   0  1
+  [19] .debug_info       PROGBITS        0000000000000000 2241d8 81af72 00      0   0  1
+  [20] .rela.debug_info  RELA            0000000000000000 a3f150 003648 18   I 71  19  8
+  [21] .debug_rnglists   PROGBITS        0000000000000000 a42798 01c614 00      0   0  1
+  [22] .debug_str_offsets PROGBITS        0000000000000000 a5edac 1e170c 00      0   0  1
+  [23] .rela.debug_str_offsets RELA            0000000000000000 c404b8 b47788 18   I 71  22  8
+  [24] .debug_str        PROGBITS        0000000000000000 1787c40 051e0f 01  MS  0   0  1
+  [25] .debug_addr       PROGBITS        0000000000000000 17d9a4f 02d3d0 00      0   0  1
+  [26] .rela.debug_addr  RELA            0000000000000000 1806e20 087210 18   I 71  25  8
+  [27] .comment          PROGBITS        0000000000000000 188e030 000029 01  MS  0   0  1
+  [28] .debug_frame      PROGBITS        0000000000000000 188e060 0130c0 00      0   0  8
+  [29] .rela.debug_frame RELA            0000000000000000 18a1120 013c20 18   I 71  28  8
+  [30] .debug_line       PROGBITS        0000000000000000 18b4d40 0da251 00      0   0  1
+  [31] .rela.debug_line  RELA            0000000000000000 198ef98 087198 18   I 71  30  8
+  [32] .debug_line_str   PROGBITS        0000000000000000 1a16130 00b0db 01  MS  0   0  1
+  [33] .llvm_addrsig     LLVM_ADDRSIG    0000000000000000 1a2120b 001774 00   E  0   0  1
+  [34] .rela__bug_table  RELA            0000000000000000 1a22980 006f30 18   I 71   2  8
+  [35] .init.text        PROGBITS        0000000000000000 0d7864 0001fc 00  AX  0   0  4
+  [36] .rela.init.text   RELA            0000000000000000 1a298b0 000498 18   I 71  35  8
+  [37] .exit.text        PROGBITS        0000000000000000 0d7a60 000178 00  AX  0   0  4
+  [38] .rela.exit.text   RELA            0000000000000000 1a29d48 000348 18   I 71  37  8
+  [39] .rela.altinstructions RELA            0000000000000000 1a2a090 00d8f0 18   I 71   1  8
+  [40] .modinfo          PROGBITS        0000000000000000 0d7bd8 001a0e 00   A  0   0  1
+  [41] __param           PROGBITS        0000000000000000 0d95e8 000280 00   A  0   0  8
+  [42] .rela__param      RELA            0000000000000000 1a37980 000600 18   I 71  41  8
+  [43] .init.data        PROGBITS        0000000000000000 0d9868 000008 00  WA  0   0  8
+  [44] .rela.init.data   RELA            0000000000000000 1a37f80 000018 18   I 71  43  8
+  [45] .exit.data        PROGBITS        0000000000000000 0d9870 000008 00  WA  0   0  8
+  [46] .rela.exit.data   RELA            0000000000000000 1a37f98 000018 18   I 71  45  8
+  [47] .rela__jump_table RELA            0000000000000000 1a37fb0 002250 18   I 71   3  8
+  [48] __tracepoint_check PROGBITS        0000000000000000 0d9878 000973 00   A  0   0  1
+  [49] __dyndbg          PROGBITS        0000000000000000 0da1f0 0002d8 00  WA  0   0  8
+  [50] .rela__dyndbg     RELA            0000000000000000 1a3a200 0004e0 18   I 71  49  8
+  [51] .data..read_mostly PROGBITS        0000000000000000 0da4c8 000008 00  WA  0   0  1
+  [52] .data..once       PROGBITS        0000000000000000 0da4d0 000009 00  WA  0   0  1
+  [53] __tracepoints_ptrs PROGBITS        0000000000000000 0da4dc 000164 00   A  0   0  4
+  [54] .rela__tracepoints_ptrs RELA            0000000000000000 1a3a6e0 000858 18   I 71  53  8
+  [55] .static_call.text PROGBITS        0000000000000000 0da640 000590 00  AX  0   0 16
+  [56] .rela.static_call.text RELA            0000000000000000 1a3af38 0010b0 18   I 71  55  8
+  [57] __tracepoints_strings PROGBITS        0000000000000000 0dabd0 000828 00   A  0   0  1
+  [58] __tracepoints     PROGBITS        0000000000000000 0db3f8 001908 00  WA  0   0  8
+  [59] .rela__tracepoints RELA            0000000000000000 1a3bfe8 0029b8 18   I 71  58  8
+  [60] .ref.data         PROGBITS        0000000000000000 0dcd00 001200 00  WA  0   0  8
+  [61] .rela.ref.data    RELA            0000000000000000 1a3e9a0 003000 18   I 71  60  8
+  [62] _ftrace_events    PROGBITS        0000000000000000 0ddf00 0002c8 00  WA  0   0  8
+  [63] .rela_ftrace_events RELA            0000000000000000 1a419a0 000858 18   I 71  62  8
+  [64] __bpf_raw_tp_map  PROGBITS        0000000000000000 0de1e0 000b20 00  WA  0   0 32
+  [65] .rela__bpf_raw_tp_map RELA            0000000000000000 1a421f8 0010b0 18   I 71  64  8
+  [66] .gnu.linkonce.this_module PROGBITS        0000000000000000 0ded00 000500 00  WA  0   0 64
+  [67] .rela.gnu.linkonce.this_module RELA            0000000000000000 1a432a8 000030 18   I 71  66  8
+  [68] .note.Linux       NOTE            0000000000000000 0df200 000030 00   A  0   0  4
+  [69] .note.gnu.build-id NOTE            0000000000000000 0df230 000024 00   A  0   0  4
+  [70] .note.GNU-stack   PROGBITS        0000000000000000 1a432d8 000000 00      0   0  1
+  [71] .symtab           SYMTAB          0000000000000000 1a432d8 041c88 18     73 9262  8
+  [72] .shstrtab         STRTAB          0000000000000000 1a84f60 0002f7 00      0   0  1
+  [73] .strtab           STRTAB          0000000000000000 1a85257 01efc7 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), p (processor specific)
+
+
+### panel-inx-ili9881c-800p.ko
+There are 47 section headers, starting at offset 0x62068:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] __patchable_function_entries PROGBITS        0000000000000000 000040 000048 00 WAL  2   0  8
+  [ 2] .text             PROGBITS        0000000000000000 000088 0018fc 00  AX  0   0  4
+  [ 3] .data             PROGBITS        0000000000000000 001988 0000b0 00  WA  0   0  8
+  [ 4] .rodata           PROGBITS        0000000000000000 001a38 000568 00 AMS  0   0  8
+  [ 5] .plt              PROGBITS        0000000000000000 001fa0 000001 00   A  0   0 16
+  [ 6] .init.plt         PROGBITS        0000000000000000 001fa1 000001 00   A  0   0  1
+  [ 7] .text.ftrace_trampoline PROGBITS        0000000000000000 001fa2 000001 00   A  0   0  1
+  [ 8] .init.text.ftrace_trampoline PROGBITS        0000000000000000 001fa3 000001 00   A  0   0  1
+  [ 9] .rela.text        RELA            0000000000000000 0026d8 0040e0 18   I 44   2  8
+  [10] .init.text        PROGBITS        0000000000000000 001fa4 000038 00  AX  0   0  4
+  [11] .rela.init.text   RELA            0000000000000000 0067b8 000078 18   I 44  10  8
+  [12] .rela__patchable_function_entries RELA            0000000000000000 006830 0000d8 18   I 44   1  8
+  [13] .exit.text        PROGBITS        0000000000000000 001fdc 000028 00  AX  0   0  4
+  [14] .rela.exit.text   RELA            0000000000000000 006908 000048 18   I 44  13  8
+  [15] .rela.rodata      RELA            0000000000000000 006950 000090 18   I 44   4  8
+  [16] .init.data        PROGBITS        0000000000000000 002008 000008 00  WA  0   0  8
+  [17] .rela.init.data   RELA            0000000000000000 0069e0 000018 18   I 44  16  8
+  [18] .exit.data        PROGBITS        0000000000000000 002010 000008 00  WA  0   0  8
+  [19] .rela.exit.data   RELA            0000000000000000 0069f8 000018 18   I 44  18  8
+  [20] .modinfo          PROGBITS        0000000000000000 002018 00014e 00   A  0   0  1
+  [21] .rela.data        RELA            0000000000000000 006a10 000060 18   I 44   3  8
+  [22] .debug_loclists   PROGBITS        0000000000000000 006a70 0016b8 00      0   0  1
+  [23] .debug_abbrev     PROGBITS        0000000000000000 008128 000b5f 00      0   0  1
+  [24] .debug_info       PROGBITS        0000000000000000 008c87 017d55 00      0   0  1
+  [25] .rela.debug_info  RELA            0000000000000000 0209e0 000150 18   I 44  24  8
+  [26] .debug_rnglists   PROGBITS        0000000000000000 020b30 000082 00      0   0  1
+  [27] .debug_str_offsets PROGBITS        0000000000000000 020bb2 005774 00      0   0  1
+  [28] .rela.debug_str_offsets RELA            0000000000000000 026328 020c28 18   I 44  27  8
+  [29] .debug_str        PROGBITS        0000000000000000 046f50 00af65 01  MS  0   0  1
+  [30] .debug_addr       PROGBITS        0000000000000000 051eb5 001660 00      0   0  1
+  [31] .rela.debug_addr  RELA            0000000000000000 053518 0042d8 18   I 44  30  8
+  [32] .comment          PROGBITS        0000000000000000 0577f0 000029 01  MS  0   0  1
+  [33] .debug_frame      PROGBITS        0000000000000000 057820 0001c0 00      0   0  8
+  [34] .rela.debug_frame RELA            0000000000000000 0579e0 0001e0 18   I 44  33  8
+  [35] .debug_line       PROGBITS        0000000000000000 057bc0 002495 00      0   0  1
+  [36] .rela.debug_line  RELA            0000000000000000 05a058 001b78 18   I 44  35  8
+  [37] .debug_line_str   PROGBITS        0000000000000000 05bbd0 002468 01  MS  0   0  1
+  [38] .llvm_addrsig     LLVM_ADDRSIG    0000000000000000 05e038 000169 00   E  0   0  1
+  [39] .gnu.linkonce.this_module PROGBITS        0000000000000000 002180 000500 00  WA  0   0 64
+  [40] .rela.gnu.linkonce.this_module RELA            0000000000000000 05e1a8 000030 18   I 44  39  8
+  [41] .note.Linux       NOTE            0000000000000000 002680 000030 00   A  0   0  4
+  [42] .note.gnu.build-id NOTE            0000000000000000 0026b0 000024 00   A  0   0  4
+  [43] .note.GNU-stack   PROGBITS        0000000000000000 05e1d8 000000 00      0   0  1
+  [44] .symtab           SYMTAB          0000000000000000 05e1d8 002178 18     46 329  8
+  [45] .shstrtab         STRTAB          0000000000000000 060350 0001db 00      0   0  1
+  [46] .strtab           STRTAB          0000000000000000 06052b 001b36 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), p (processor specific)
+
+
+### ubwc_config.ko
+There are 39 section headers, starting at offset 0x26c40:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] __ksymtab         PROGBITS        0000000000000000 000040 00000c 00   A  0   0  8
+  [ 2] __kflagstab       PROGBITS        0000000000000000 00004c 000001 00   A  0   0  1
+  [ 3] __patchable_function_entries PROGBITS        0000000000000000 000050 000008 00 WAL  4   0  8
+  [ 4] .text             PROGBITS        0000000000000000 000058 000048 00  AX  0   0  4
+  [ 5] .rodata           PROGBITS        0000000000000000 0000a0 0031d1 00 AMS  0   0  8
+  [ 6] .plt              PROGBITS        0000000000000000 003280 000001 00   A  0   0 16
+  [ 7] .init.plt         PROGBITS        0000000000000000 003281 000001 00   A  0   0  1
+  [ 8] .text.ftrace_trampoline PROGBITS        0000000000000000 003282 000001 00   A  0   0  1
+  [ 9] .init.text.ftrace_trampoline PROGBITS        0000000000000000 003283 000001 00   A  0   0  1
+  [10] .rela.text        RELA            0000000000000000 0038d8 000090 18   I 36   4  8
+  [11] .rela__patchable_function_entries RELA            0000000000000000 003968 000018 18   I 36   3  8
+  [12] .rela.rodata      RELA            0000000000000000 003980 0005a0 18   I 36   5  8
+  [13] .modinfo          PROGBITS        0000000000000000 003284 0000b6 00   A  0   0  1
+  [14] .debug_loclists   PROGBITS        0000000000000000 003f20 000021 00      0   0  1
+  [15] .debug_abbrev     PROGBITS        0000000000000000 003f41 000624 00      0   0  1
+  [16] .debug_info       PROGBITS        0000000000000000 004565 008458 00      0   0  1
+  [17] .rela.debug_info  RELA            0000000000000000 00c9c0 000138 18   I 36  16  8
+  [18] .debug_str_offsets PROGBITS        0000000000000000 00caf8 00232c 00      0   0  1
+  [19] .rela.debug_str_offsets RELA            0000000000000000 00ee28 00d278 18   I 36  18  8
+  [20] .debug_str        PROGBITS        0000000000000000 01c0a0 0061ee 01  MS  0   0  1
+  [21] .debug_addr       PROGBITS        0000000000000000 02228e 000160 00      0   0  1
+  [22] .rela.debug_addr  RELA            0000000000000000 0223f0 0003d8 18   I 36  21  8
+  [23] .comment          PROGBITS        0000000000000000 0227c8 000029 01  MS  0   0  1
+  [24] .debug_frame      PROGBITS        0000000000000000 0227f8 000040 00      0   0  8
+  [25] .rela.debug_frame RELA            0000000000000000 022838 000030 18   I 36  24  8
+  [26] .debug_line       PROGBITS        0000000000000000 022868 000b92 00      0   0  1
+  [27] .rela.debug_line  RELA            0000000000000000 023400 000d08 18   I 36  26  8
+  [28] .debug_line_str   PROGBITS        0000000000000000 024108 001c30 01  MS  0   0  1
+  [29] .llvm_addrsig     LLVM_ADDRSIG    0000000000000000 025d38 000025 00   E  0   0  1
+  [30] __ksymtab_strings PROGBITS        0000000000000000 00333a 00001b 01 AMS  0   0  1
+  [31] .rela__ksymtab    RELA            0000000000000000 025d60 000048 18   I 36   1  8
+  [32] .gnu.linkonce.this_module PROGBITS        0000000000000000 003380 000500 00  WA  0   0 64
+  [33] .note.Linux       NOTE            0000000000000000 003880 000030 00   A  0   0  4
+  [34] .note.gnu.build-id NOTE            0000000000000000 0038b0 000024 00   A  0   0  4
+  [35] .note.GNU-stack   PROGBITS        0000000000000000 025da8 000000 00      0   0  1
+  [36] .symtab           SYMTAB          0000000000000000 025da8 0009f0 18     38 102  8
+  [37] .shstrtab         STRTAB          0000000000000000 026798 0001a8 00      0   0  1
+  [38] .strtab           STRTAB          0000000000000000 026940 0002fb 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), p (processor specific)
+
+

@@ -1,0 +1,369 @@
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -24,6 +24,7 @@
+ #include "../tbx_probe06.h"
+ #include "../tbx_probe07.h"
+ #include "../tbx_probe08.h"
++#include "../tbx_probe09.h"
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_of.h>
+@@ -228,6 +229,19 @@
+ 	r->status = dsi_read(h, REG_DSI_STATUS0);
+ 	r->intr = dsi_read(h, REG_DSI_INTR_CTRL);
+ 	r->lanes = dsi_read(h, REG_DSI_LANE_STATUS);
++	r->clear_ops = READ_ONCE(h->tbx07_clear_ops);
++}
++
++/* Probe09 Tier1: one normal status read; no configuration/clock sweep. */
++void msm_dsi_host_tbx09_fifo(struct mipi_dsi_host *host, struct tbx09_edge_sample *r)
++{
++	struct msm_dsi_host *h = container_of(host, struct msm_dsi_host, base);
++
++	if (!READ_ONCE(h->power_on) || !h->ctrl_base)
++		return;
++	r->valid = 1;
++	r->fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
++	r->fifo_ns = ktime_get_ns();
+ 	r->clear_ops = READ_ONCE(h->tbx07_clear_ops);
+ }
+ 
+--- a/drivers/gpu/drm/msm/tbx_probe07_video.h
++++ b/drivers/gpu/drm/msm/tbx_probe07_video.h
+@@ -3,17 +3,23 @@
+ #include <linux/hrtimer.h>
+ #include <linux/workqueue.h>
+ #include "tbx_probe07.h"
+-#include "tbx_probe08.h"
++#include "tbx_probe09.h"
+ 
+ #define TBX07_MAX_RECORDS 128
+ #define TBX07_MAX_TICKS 72
+ #define TBX07_PERIOD_NS 500000ULL
+ #define TBX07_WINDOW_NS 36000000ULL
+-#define TBX08_FINE_PERIOD_NS 25000ULL
+-#define TBX08_FINE_ARM_NS 80000ULL
+-#define TBX08_FINE_WINDOW_NS 1000000ULL
+-#define TBX08_FINE_READ_BUDGET_NS 8000ULL
+-#define TBX08_FINE_MAX_TICKS 40
++#define TBX09_FINE_PERIOD_NS 9000ULL
++#define TBX09_FINE_ARM_NS 130000ULL
++#define TBX09_FINE_WINDOW_NS 400000ULL
++#define TBX09_FINE_READ_BUDGET_NS 4000ULL
++#define TBX09_FINE_MAX_TICKS 32
++struct tbx09_control {
++	u64 begin_ns, end_ns;
++	u32 line, frame_end, line_end, src_addr, src_stride, ctl_top, ctl_flush;
++	u32 underruns, pending, valid;
++	struct tbx09_edge_sample after;
++};
+ struct tbx07_video_record {
+ 	u64 begin_ns, end_ns;
+ 	u32 order, trigger, change, frame, line, frame_end, line_end;
+@@ -21,7 +27,11 @@
+ 	u32 control, src_addr, src_stride, src_format, src_size;
+ 	u32 fine, pending;
+ 	u64 fine_end_ns, expanded_begin_ns;
+-	struct tbx08_edge_sample edge;
++	struct tbx09_edge_sample edge;
++	struct tbx09_control clean;
++	u64 detected_ns;
++	u32 detected_fifo, detect_source;
++	u32 expanded_frame, expanded_line, expanded_frame_end, expanded_line_end;
+ 	struct tbx07_dsi_sample dsi;
+ };
+ static struct {
+@@ -35,16 +45,18 @@
+ 	bool fine_active;
+ 	u32 fine_ticks, fine_records, fine_last_line, fine_stop_reason;
+ 	u32 first_overflow, coarse_ticks;
+-	u64 fine_max_read_ns;
++	u64 fine_max_read_ns, fine_min_read_ns, fine_sum_read_ns;
++	u64 fine_max_total_ns, gate_max_read_ns;
++	u32 clean_line_mask, expanded_count;
+ 	struct tbx07_video_record record[TBX07_MAX_RECORDS];
+ } tbx07_video;
+ static DEFINE_RAW_SPINLOCK(tbx07_video_lock);
+ 
+-/* Diagnostic stop reasons: 1 overflow, 2 line>55, 3 frame changed,
++/* Diagnostic stop reasons: 1 overflow, 2 line>19, 3 frame changed,
+  * 4 tick ceiling, 5 time ceiling, 6 compact-read budget, 7 unavailable.
+  * No reason changes hardware or any driver return value.
+  */
+-static void tbx08_fine_locked(void)
++static void tbx09_fine_locked(void)
+ {
+ 	struct dpu_encoder_phys *p = tbx07_video.owner;
+ 	struct dpu_hw_intf *intf = p->hw_intf;
+@@ -55,28 +67,33 @@
+ 	tbx07_video.fine_ticks++;
+ 	frame = DPU_REG_READ(&intf->hw, 0xac);
+ 	line = DPU_REG_READ(&intf->hw, 0xb0);
+-	if (frame != tbx07_video.first_frame && frame) {
++	if (frame && !tbx07_video.first_frame)
++		tbx07_video.first_frame = frame;
++	if ((frame != tbx07_video.first_frame && frame) || frame > 1) {
+ 		tbx07_video.fine_stop_reason = 3;
+ 		goto stop;
+ 	}
+-	if (line > 55) {
++	if (line > 19) {
+ 		tbx07_video.fine_stop_reason = 2;
+ 		goto stop;
+ 	}
+-	if (tbx07_video.fine_ticks > TBX08_FINE_MAX_TICKS) {
++	if (tbx07_video.fine_ticks > TBX09_FINE_MAX_TICKS) {
+ 		tbx07_video.fine_stop_reason = 4;
+ 		goto stop;
+ 	}
+-	if (ktime_get_ns() - tbx07_video.start_ns >= TBX08_FINE_WINDOW_NS) {
++	if (ktime_get_ns() - tbx07_video.start_ns >= TBX09_FINE_WINDOW_NS) {
+ 		tbx07_video.fine_stop_reason = 5;
+ 		goto stop;
+ 	}
+ 	/* Actual frame/line progress gates storage; timer is only a wakeup.
+ 	 * No polling loop, wall-clock sleep, repeated reads to catch up or printk.
+ 	 */
+-	if (!frame || line < 10 ||
+-	    (tbx07_video.fine_last_line && line < tbx07_video.fine_last_line + 2))
+-		return;
++	if (!frame || line < 14) {
++		cost = ktime_get_ns() - gate_ns;
++		if (cost > tbx07_video.gate_max_read_ns)
++			tbx07_video.gate_max_read_ns = cost;
++		return;
++	}
+ 	if (tbx07_video.count == TBX07_MAX_RECORDS) {
+ 		tbx07_video.dropped++;
+ 		tbx07_video.fine_stop_reason = 4;
+@@ -89,31 +106,63 @@
+ 	r->begin_ns = gate_ns;
+ 	r->frame = frame;
+ 	r->line = line;
+-	msm_dsi_host_tbx08_edge(p->dpu_kms->base.dsi[0]->host, &r->edge);
+-	/* Same compact control is retained for every potential last-clean edge. */
+-	if (tbx07_video.src) {
+-		r->src_addr = readl_relaxed(tbx07_video.src + 0x14);
+-		r->src_stride = readl_relaxed(tbx07_video.src + 0x24);
+-	}
+-	r->timing = DPU_REG_READ(&intf->hw, 0);
+-	r->ctl_flush = DPU_REG_READ(&p->hw_ctl->hw, 0x18);
+-	r->underruns = atomic_read(&p->underrun_cnt);
+-	r->pending = atomic_read(&p->pending_kickoff_cnt);
+-	r->irq_raw = readl_relaxed(p->dpu_kms->mmio + 0x14);
+-	r->frame_end = DPU_REG_READ(&intf->hw, 0xac);
++	msm_dsi_host_tbx09_fifo(p->dpu_kms->base.dsi[0]->host, &r->edge);
++	/* Fourth MMIO read brackets FIFO completion without a second frame read.
++	 * Only frame1/lines14..19 are eligible; a line rollover cannot be called
++	 * an exact line observation. Repeated same-line samples are retained.
++	 */
++	r->frame_end = frame;
+ 	r->line_end = DPU_REG_READ(&intf->hw, 0xb0);
+ 	r->fine_end_ns = ktime_get_ns();
+ 	r->end_ns = r->fine_end_ns;
+ 	cost = r->fine_end_ns - r->begin_ns;
+ 	if (cost > tbx07_video.fine_max_read_ns)
+ 		tbx07_video.fine_max_read_ns = cost;
++	if (!tbx07_video.fine_records || cost < tbx07_video.fine_min_read_ns)
++		tbx07_video.fine_min_read_ns = cost;
++	tbx07_video.fine_sum_read_ns += cost;
+ 	tbx07_video.fine_records++;
+ 	tbx07_video.fine_last_line = line;
+ 	if (!r->edge.valid) {
+ 		tbx07_video.fine_stop_reason = 7;
+ 		goto stop;
+ 	}
+-	if (r->edge.fifo & 0x44440000) {
++	r->detected_fifo = r->edge.fifo;
++	r->detected_ns = r->edge.fifo_ns;
++	r->detect_source = 1;
++	/* At most two separately timed upstream controls. Never a full DSI sweep
++	 * on clean samples. The post-control FIFO read determines whether the
++	 * control remained within a clean latch interval or itself spans an edge.
++	 */
++	if (!(r->edge.fifo & 0x44440000) && cost <= TBX09_FINE_READ_BUDGET_NS &&
++	    line >= 15 && line <= 16 && !(tbx07_video.clean_line_mask & BIT(line - 15))) {
++		struct tbx09_control *c = &r->clean;
++
++		tbx07_video.clean_line_mask |= BIT(line - 15);
++		c->valid = 1;
++		c->begin_ns = ktime_get_ns();
++		c->line = DPU_REG_READ(&intf->hw, 0xb0);
++		if (tbx07_video.src) {
++			c->src_addr = readl_relaxed(tbx07_video.src + 0x14);
++			c->src_stride = readl_relaxed(tbx07_video.src + 0x24);
++		}
++		c->ctl_top = DPU_REG_READ(&p->hw_ctl->hw, 0x14);
++		c->ctl_flush = DPU_REG_READ(&p->hw_ctl->hw, 0x18);
++		c->underruns = atomic_read(&p->underrun_cnt);
++		c->pending = atomic_read(&p->pending_kickoff_cnt);
++		msm_dsi_host_tbx09_fifo(p->dpu_kms->base.dsi[0]->host, &c->after);
++		c->frame_end = DPU_REG_READ(&intf->hw, 0xac);
++		c->line_end = DPU_REG_READ(&intf->hw, 0xb0);
++		c->end_ns = ktime_get_ns();
++		if (c->after.valid && (c->after.fifo & 0x44440000)) {
++			r->detected_fifo = c->after.fifo;
++			r->detected_ns = c->after.fifo_ns;
++			r->detect_source = 2;
++		}
++	}
++	if (ktime_get_ns() - gate_ns > tbx07_video.fine_max_total_ns)
++		tbx07_video.fine_max_total_ns = ktime_get_ns() - gate_ns;
++	if (r->detected_fifo & 0x44440000) {
+ 		tbx07_video.first_overflow = r->order;
+ 		if (!tbx07_video.first_fault)
+ 			tbx07_video.first_fault = r->order;
+@@ -121,15 +170,27 @@
+ 		tbx07_video.fine_stop_reason = 1;
+ 		r->control = 1;
+ 		r->expanded_begin_ns = ktime_get_ns();
++		tbx07_video.expanded_count++;
++		r->expanded_frame = DPU_REG_READ(&intf->hw, 0xac);
++		r->expanded_line = DPU_REG_READ(&intf->hw, 0xb0);
+ 		msm_dsi_host_tbx07_read(p->dpu_kms->base.dsi[0]->host, &r->dsi);
++		r->timing = DPU_REG_READ(&intf->hw, 0);
+ 		r->cfg = DPU_REG_READ(&intf->hw, 4);
++		r->irq_raw = readl_relaxed(p->dpu_kms->mmio + 0x14);
+ 		r->irq_mask = readl_relaxed(p->dpu_kms->mmio + 0x10);
+ 		r->ctl_top = DPU_REG_READ(&p->hw_ctl->hw, 0x14);
++		r->ctl_flush = DPU_REG_READ(&p->hw_ctl->hw, 0x18);
++		r->underruns = atomic_read(&p->underrun_cnt);
++		r->pending = atomic_read(&p->pending_kickoff_cnt);
+ 		if (tbx07_video.src) {
++			r->src_addr = readl_relaxed(tbx07_video.src + 0x14);
++			r->src_stride = readl_relaxed(tbx07_video.src + 0x24);
+ 			r->src_format = readl_relaxed(tbx07_video.src + 0x30);
+ 			r->src_size = readl_relaxed(tbx07_video.src);
+ 		}
+-	} else if (cost > TBX08_FINE_READ_BUDGET_NS) {
++		r->expanded_frame_end = DPU_REG_READ(&intf->hw, 0xac);
++		r->expanded_line_end = DPU_REG_READ(&intf->hw, 0xb0);
++	} else if (cost > TBX09_FINE_READ_BUDGET_NS) {
+ 		tbx07_video.fine_stop_reason = 6;
+ 		tbx07_video.fine_active = false;
+ 	}
+@@ -203,35 +264,47 @@
+ {
+ 	u32 i;
+ 
+-	TBX08_LOG("stage=video_buffer_begin records=%u ticks=%u dropped=%u first_fault=%u first_frame=%u period_ns=%llu start_ns=%llu packetizer_counters=NOT_EXPOSED",
++	TBX09_LOG("stage=video_buffer_begin records=%u ticks=%u dropped=%u first_fault=%u first_frame=%u period_ns=%llu start_ns=%llu packetizer_counters=NOT_EXPOSED",
+ 		tbx07_video.count, tbx07_video.ticks, tbx07_video.dropped,
+ 		tbx07_video.first_fault, tbx07_video.first_frame, TBX07_PERIOD_NS, tbx07_video.start_ns);
+-	TBX08_LOG("stage=fine_summary records=%u ticks=%u period_ns=%llu arm_ns=%llu window_ns=%llu read_budget_ns=%llu max_read_ns=%llu stop_reason=%u first_overflow=%u requested_lines=10..55 gate_line_step=2 occupancy_counter=NOT_EXPOSED electrical_hs_active=NOT_EXPOSED",
+-		tbx07_video.fine_records, tbx07_video.fine_ticks, TBX08_FINE_PERIOD_NS,
+-		TBX08_FINE_ARM_NS, TBX08_FINE_WINDOW_NS, TBX08_FINE_READ_BUDGET_NS,
+-		tbx07_video.fine_max_read_ns, tbx07_video.fine_stop_reason, tbx07_video.first_overflow);
++	TBX09_LOG("stage=fine_summary records=%u ticks=%u period_ns=%llu arm_ns=%llu window_ns=%llu read_budget_ns=%llu min_read_ns=%llu sum_read_ns=%llu max_read_ns=%llu max_pre_expand_ns=%llu max_gate_ns=%llu stop_reason=%u first_overflow=%u expanded_count=%u requested_lines=14..19 repeated_lines=1 occupancy_counter=NOT_EXPOSED electrical_hs_active=NOT_EXPOSED",
++		tbx07_video.fine_records, tbx07_video.fine_ticks, TBX09_FINE_PERIOD_NS,
++		TBX09_FINE_ARM_NS, TBX09_FINE_WINDOW_NS, TBX09_FINE_READ_BUDGET_NS,
++		tbx07_video.fine_min_read_ns, tbx07_video.fine_sum_read_ns,
++		tbx07_video.fine_max_read_ns, tbx07_video.fine_max_total_ns,
++		tbx07_video.gate_max_read_ns, tbx07_video.fine_stop_reason,
++		tbx07_video.first_overflow, tbx07_video.expanded_count);
+ 	for (i = 0; i < tbx07_video.count; i++) {
+ 		const struct tbx07_video_record *r = &tbx07_video.record[i];
+ 		const struct tbx07_dsi_sample *s = &r->dsi;
+ 		if (r->fine) {
+-			const struct tbx08_edge_sample *e = &r->edge;
+-			TBX08_LOG("stage=fine_sample order=%u valid=%u begin_ns=%llu fine_end_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u fifo=%08x fifo_ns=%llu timeout=%x timeout_ns=%llu status=%x intr=%x lane_status=%x clear_ops=%u src_addr=%x src_stride=%x timing=%x ctl_flush=%x pending=%u irq_raw=%x underruns=%u expanded=%u expanded_begin_ns=%llu",
++			const struct tbx09_edge_sample *e = &r->edge;
++			const struct tbx09_control *c = &r->clean;
++			TBX09_LOG("stage=fine_sample order=%u valid=%u begin_ns=%llu fine_end_ns=%llu end_ns=%llu frame=%u line=%u frame_cached=%u line_end=%u fifo=%08x fifo_ns=%llu clear_ops=%u detected_fifo=%x detected_ns=%llu detect_source=%u expanded=%u expanded_begin_ns=%llu",
+ 				r->order, e->valid, r->begin_ns, r->fine_end_ns, r->end_ns,
+ 				r->frame, r->line, r->frame_end, r->line_end, e->fifo, e->fifo_ns,
+-				e->timeout, e->timeout_ns, e->status, e->intr, e->lanes, e->clear_ops,
+-				r->src_addr, r->src_stride, r->timing, r->ctl_flush, r->pending,
+-				r->irq_raw, r->underruns, r->control, r->expanded_begin_ns);
++				e->clear_ops, r->detected_fifo, r->detected_ns, r->detect_source,
++				r->control, r->expanded_begin_ns);
++			if (c->valid)
++				TBX09_LOG("stage=clean_control order=%u begin_ns=%llu end_ns=%llu line=%u frame_end=%u line_end=%u src_addr=%x src_stride=%x ctl_top=%x ctl_flush=%x underruns=%u pending=%u fifo_after=%x fifo_after_ns=%llu fifo_valid=%u clear_ops_after=%u",
++					r->order, c->begin_ns, c->end_ns, c->line, c->frame_end,
++					c->line_end, c->src_addr, c->src_stride, c->ctl_top,
++					c->ctl_flush, c->underruns, c->pending, c->after.fifo,
++					c->after.fifo_ns, c->after.valid, c->after.clear_ops);
+ 			if (!r->control)
+ 				continue;
+-		}
+-		TBX08_LOG("stage=video_sample order=%u trigger=%u change=%x valid=%u begin_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u fifo1=%08x timeout1=%x fifo2=%08x timeout2=%x f1_ns=%llu t1_ns=%llu f2_ns=%llu t2_ns=%llu status=%x intr=%x mask=%x ctrl=%x vid0=%x vid1=%x lane_status=%x lane_ctrl=%x lane_swap=%x phyerr=%x ack=%x clk=%x clear_ops=%u",
++			TBX09_LOG("stage=expanded_window order=%u begin_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u",
++				r->order, r->expanded_begin_ns, r->end_ns, r->expanded_frame,
++				r->expanded_line, r->expanded_frame_end, r->expanded_line_end);
++		}
++		TBX09_LOG("stage=video_sample order=%u trigger=%u change=%x valid=%u begin_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u fifo1=%08x timeout1=%x fifo2=%08x timeout2=%x f1_ns=%llu t1_ns=%llu f2_ns=%llu t2_ns=%llu status=%x intr=%x mask=%x ctrl=%x vid0=%x vid1=%x lane_status=%x lane_ctrl=%x lane_swap=%x phyerr=%x ack=%x clk=%x clear_ops=%u",
+ 			r->order, r->trigger, r->change, s->valid, r->begin_ns, r->end_ns,
+ 			r->frame, r->line, r->frame_end, r->line_end,
+ 			s->fifo1, s->timeout1, s->fifo2, s->timeout2,
+ 			s->f1_ns, s->t1_ns, s->f2_ns, s->t2_ns, s->status,
+ 			s->intr, s->mask, s->ctrl, s->vid0, s->vid1, s->lanes,
+ 			s->lane_ctrl, s->lane_swap, s->phyerr, s->ack, s->clk, s->clear_ops);
+-		TBX08_LOG("stage=video_control order=%u hs_timer=%x lp_timer=%x eot=%x clkout=%x esc_rate_cached=%u pll_stat=%x loop0=%x loop1=%x vco_ctrl=%x pll_ctrl=%x pixel_div=%x ssc0=%x pixel_cmd=%x pixel_cfg=%x byte_cmd=%x byte_cfg=%x timing=%x intf_cfg=%x irq_raw=%x irq_mask=%x ctl_top=%x ctl_flush=%x fault_control=%u src_addr=%x src_stride=%x src_format=%x src_size=%x",
++		TBX09_LOG("stage=video_control order=%u hs_timer=%x lp_timer=%x eot=%x clkout=%x esc_rate_cached=%u pll_stat=%x loop0=%x loop1=%x vco_ctrl=%x pll_ctrl=%x pixel_div=%x ssc0=%x pixel_cmd=%x pixel_cfg=%x byte_cmd=%x byte_cfg=%x timing=%x intf_cfg=%x irq_raw=%x irq_mask=%x ctl_top=%x ctl_flush=%x fault_control=%u src_addr=%x src_stride=%x src_format=%x src_size=%x",
+ 			r->order, s->hs_timer, s->lp_timer, s->eot, s->clkout, s->esc_rate,
+ 			s->pll_stat, s->loop0, s->loop1, s->vco_ctrl, s->pll_ctrl,
+ 			s->pixel_div, s->ssc0, s->pixel_cmd, s->pixel_cfg,
+@@ -239,11 +312,11 @@
+ 			r->irq_raw, r->irq_mask, r->ctl_top, r->ctl_flush, r->control,
+ 			r->src_addr, r->src_stride, r->src_format, r->src_size);
+ 		if (r->trigger != 3 || r->change || r->control)
+-			TBX08_LOG("stage=video_lane order=%u phy_sys=%x hstx_clk=%x hstx0=%x hstx1=%x hstx2=%x hstx3=%x underruns=%u",
++			TBX09_LOG("stage=video_lane order=%u phy_sys=%x hstx_clk=%x hstx0=%x hstx1=%x hstx2=%x hstx3=%x underruns=%u",
+ 				r->order, s->phy_sys, s->hstx_clk, s->hstx0, s->hstx1,
+ 				s->hstx2, s->hstx3, r->underruns);
+ 	}
+-	TBX08_LOG("stage=video_buffer_end records=%u dropped=%u first_fault=%u ns=%llu",
++	TBX09_LOG("stage=video_buffer_end records=%u dropped=%u first_fault=%u ns=%llu",
+ 		tbx07_video.count, tbx07_video.dropped, tbx07_video.first_fault,
+ 		(unsigned long long)ktime_get_ns());
+ }
+@@ -262,7 +335,7 @@
+ 		return HRTIMER_NORESTART;
+ 	}
+ 	if (tbx07_video.fine_active)
+-		tbx08_fine_locked();
++		tbx09_fine_locked();
+ 	else {
+ 		tbx07_collect_locked(3);
+ 		tbx07_video.coarse_ticks++;
+@@ -277,7 +350,7 @@
+ 		tbx07_video.ready = true;
+ 	}
+ 	overruns = finish ? 0 : hrtimer_forward_now(timer,
+-		ns_to_ktime(tbx07_video.fine_active ? TBX08_FINE_PERIOD_NS : TBX07_PERIOD_NS));
++		ns_to_ktime(tbx07_video.fine_active ? TBX09_FINE_PERIOD_NS : TBX07_PERIOD_NS));
+ 	if (overruns > 1)
+ 		tbx07_video.dropped += overruns - 1;
+ 	raw_spin_unlock(&tbx07_video_lock);
+@@ -323,7 +396,7 @@
+ 	hrtimer_setup(&tbx07_video.timer, tbx07_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+ 	INIT_WORK(&tbx07_video.emit, tbx07_emit_work);
+ 	if (drmm_add_action(dev, tbx07_video_release, NULL)) {
+-		TBX08_LOG("stage=video_sampler_disabled reason=trace_cleanup_registration ns=%llu",
++		TBX09_LOG("stage=video_sampler_disabled reason=trace_cleanup_registration ns=%llu",
+ 			(unsigned long long)ktime_get_ns());
+ 		return; /* Original encoder construction result is unchanged. */
+ 	}
+@@ -370,7 +443,7 @@
+ 	}
+ 	raw_spin_unlock_irqrestore(&tbx07_video_lock, flags);
+ 	if (arm)
+-		hrtimer_start(&tbx07_video.timer, ns_to_ktime(TBX08_FINE_ARM_NS), HRTIMER_MODE_REL);
++		hrtimer_start(&tbx07_video.timer, ns_to_ktime(TBX09_FINE_ARM_NS), HRTIMER_MODE_REL);
+ }
+ 
+ static void tbx07_video_vsync(struct dpu_encoder_phys *p)
+--- a/drivers/gpu/drm/msm/tbx_probe09.h
++++ b/drivers/gpu/drm/msm/tbx_probe09.h
+@@ -0,0 +1,11 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TBX_PROBE09_H
++#define TBX_PROBE09_H
++#include "tbx_probe07.h"
++struct tbx09_edge_sample {
++	u64 fifo_ns;
++	u32 valid, fifo, clear_ops;
++};
++#define TBX09_LOG(fmt, ...) tbx06_log_deferred(KERN_INFO "TBX505X_TRACE: probe=09 " fmt "\n", ##__VA_ARGS__)
++void msm_dsi_host_tbx09_fifo(struct mipi_dsi_host *host, struct tbx09_edge_sample *r);
++#endif

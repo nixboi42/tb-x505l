@@ -1,0 +1,20 @@
+# TB-X505X module-loader ABI comparison
+
+All modules below are ELF64 AArch64 and report vermagic `7.1.3-msm89x7 SMP preempt mod_unload aarch64` unless noted. The size is the ELF `.gnu.linkonce.this_module` section, not the file size. Acceptance records are from the preserved Stage A / first native Stage B evidence; the repaired MSM has **not** been inserted.
+
+| Module | Source/build provenance | SHA256 | Section size | Accepted by this kernel? |
+| --- | --- | --- | ---: | --- |
+| Rejected patched/traced MSM | Prior WSL build, pahole 1.20; BTF module config dropped | `0f7f12dda7d5d8861771b8a9571acf7a59c44d2faae69ba4d232641f7f1b19c3` | `0x4c0` | **No** — `-ENOEXEC` before init |
+| Historical reference MSM | Preserved Clang 22 handoff, no-BTF deployment copy | `af8baf374627c388484ced7e52833580d8861edb2d08c6bfc44586e9e556b4b6` | `0x500` | Not tried in current session |
+| Reference INX panel | Preserved handoff; unchanged payload | `785c64308e1a9b71257be9fd610440a2e84fa6b681c49d82919f85d678f013d6` | `0x500` | **Yes** — first native Stage B |
+| Reference UBWC | Preserved handoff; unchanged payload | `397959eb4620fe7583f1094a2ec279b54d15bc32405b058f3cea7bc02cb1b953` | `0x500` | **Yes** — first native Stage B |
+| Live stock MSM | Tablet module tree, decompressed off-tablet | `5561d868296a04722b5a29b9c9fb916571ece6025574834a6dda522cc5888c97` | `0x500` | **Yes** — loaded during Stage A; driver probe then failed `-22` |
+| Live stock UBWC | Tablet module tree, decompressed off-tablet | `4d72c9bcd301f6412cb2f60e41e0d03fb4ba81d4f8edfe2ff1299272c615411f` | `0x500` | **Yes** — Stage A dependency |
+| Harmless live-config control | Fresh off-device build from directly captured live config | `d9f02088d01074e8e3108970b15853964276fd9ad34ff02507f1ffe007a47e1b` | `0x500` | Not transferred or loaded |
+| Repaired patched/traced MSM | Fresh off-device source/output, direct live config, pahole 1.31 | `003a271d8d827b4b33027281b5805e509250a53099531bdba9b88e73baee59e7` | `0x500` | Not transferred or loaded |
+
+The running kernel's copied BTF independently reports `struct module` size 1280 (`0x500`). The final MSM's dependencies match stock exactly: `drm_exec,drm_gpuvm,gpu-sched,mdt_loader,ubwc_config,drm_display_helper`. It has 241 KCFI type-ID symbols; its module-init type word is `0x6fbb3035`, as in stock/reference. `CONFIG_MODVERSIONS` is disabled in the live and final configs; neither final nor stock MSM has a `__versions` section. The final original build product contains no `.BTF`, `.BTF.ext`, or `.BTF.base` because module-only Kbuild had no local `vmlinux` and skipped BTF generation. No stripping was performed. The accepted custom panel/UBWC likewise contain no BTF, so absence of those sections is consistent with the demonstrated loader policy.
+
+The final MSM has 672 unique undefined imports, identical to the rejected patched module's import set. Stock MSM has 668; the only four additions are `clk_get_parent`, `__clk_is_enabled`, `regulator_get_voltage`, and `regulator_is_enabled`, all found in the earlier live `/proc/kallsyms` capture. There are no stock-only imports. Modpost completed with an off-device `Module.symvers` from the prior same-patched-source full build; `CONFIG_MODVERSIONS=n`, and the live-export check, not that symbol file alone, supports loader resolution.
+
+The restored source is at Git HEAD `57ea9b913b941efb86215f9997e13c8ad7172986` plus the preserved display state and the three reviewed patches. Its tracked diff hash and recovered 12 nm PHY file hash match the previous patched source byte-for-byte; `git diff --check` is clean. An unmodified same-HEAD MSM control built from the live config has `srcversion=F65AA5919AF2C065EBDA60B`, while live stock MSM reports `07A80A18E0E600046C1FF30`. That does **not** prove a whole-kernel revision difference, but it prevents a claim of exact source identity. The source relationship is classified **RELATED_SOURCE**, not `SAME_SOURCE_HIGH_CONFIDENCE`; the `0x40` failure itself is fully explained by the config/tool mismatch.

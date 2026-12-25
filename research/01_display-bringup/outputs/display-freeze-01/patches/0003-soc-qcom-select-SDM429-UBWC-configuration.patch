@@ -1,0 +1,28 @@
+From 74d72e0a4aaa7f7c177d03f64b0551ae42b21604 Mon Sep 17 00:00:00 2001
+From: DisplayFreeze <display-freeze@localhost>
+Date: Sun, 4 Oct 2026 23:14:34 +0300
+Subject: [PATCH 3/6] soc: qcom: select SDM429 UBWC configuration
+
+The SDM429 board needs an explicit match for the configuration used by its
+MSM8937-family display. Retain the single working match to msm8937_data.
+Evidence: custom UBWC and native MSM binding in the successful TB-X505X
+hardware runs. Other SoC matches remain unchanged.
+---
+ drivers/soc/qcom/ubwc_config.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/soc/qcom/ubwc_config.c b/drivers/soc/qcom/ubwc_config.c
+index a7dcf298f..dff35ce80 100644
+--- a/drivers/soc/qcom/ubwc_config.c
++++ b/drivers/soc/qcom/ubwc_config.c
+@@ -250,6 +250,7 @@ static const struct of_device_id qcom_ubwc_configs[] __maybe_unused = {
+ 	{ .compatible = "qcom,msm8226", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8916", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8917", .data = &no_ubwc_data },
++	{ .compatible = "qcom,sdm429", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8937", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8940", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8929", .data = &no_ubwc_data },
+-- 
+2.30.2
+

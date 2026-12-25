@@ -1,0 +1,11 @@
+# Evidence-ranked causal models
+
+1. **Independent failures — leading, medium confidence.** Touch has a pre-existing Goodix/QUP fault, now persistent. Brightness may have been requested while the display host had already gone off, yielding a separate lifecycle/API rejection. Same Probe-12 boot could send DCS brightness and receive IRQ-DONE after touch failed. No shared leaf transport/clock/reset/supply is established. Historical brightness syscall errno and instantaneous host state are missing, so TWO_INDEPENDENT_FAILURES is not claimed as proven.
+2. **Shared physical power/PM/platform cause — plausible but weak positive evidence, low confidence.** Global TLMM/GCC and unknown physical AVDD/panel feeds leave possibilities. No shared failing branch/rail, system-suspend error, supply loss or new PM fault was captured. Later QUP active/VDDIO high and display-off snapshots cannot exclude a transient.
+3. **Display/DSI causes broader platform degradation — weakest, low confidence.** Touch onset follows display initialization, but no coincident fatal event is logged; it precedes clean blank/brightness by over two minutes. Historical display DCS continues after touch failure; system remains responsive. Correlation alone cannot support this model.
+
+Within touch alone: controller/transfer timeout and EIO are established; device firmware/ESD loss, incomplete reset/IRQ lifecycle integration, bus electrical condition and QUP PM race are competing unresolved causes. Missing IRQ GPIO descriptor/vendor ESD recovery is a concrete static difference, but no experiment or electrical capture proves it caused this onset.
+
+For brightness alone: host-off rejection is the leading bounded source/state hypothesis; DSI command timeout/latched HS consequence and old RCG/DMA failure are unproven alternatives. Exact failed write errno cannot be recovered from a later getter's EINVAL.
+
+Overall selected classification: **INSUFFICIENT_EVIDENCE** for common versus independent causal attribution. This does not discount the proven pre-clean touch recurrence. CLEANUP_REGRESSION_SUSPECTED is not supported by an identified new delta; broader platform failure is not demonstrated. Display-freeze's prior HARDWARE_VALIDATION_FAILED classification remains unchanged; reproducibility boots2/3 remain unrun.

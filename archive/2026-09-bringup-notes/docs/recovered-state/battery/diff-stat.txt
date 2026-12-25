@@ -1,0 +1,5 @@
+ arch/arm64/boot/dts/qcom/pmi632.dtsi               |  1 +
+ arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts | 37 ++++++++++++++++++++++
+ drivers/power/supply/Kconfig                       | 12 +++++++
+ drivers/power/supply/Makefile                      |  2 ++
+ 4 files changed, 52 insertions(+)

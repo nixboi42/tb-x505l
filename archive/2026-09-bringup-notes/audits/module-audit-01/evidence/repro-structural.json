@@ -1,0 +1,150 @@
+{
+  "msm": {
+    "section_inventory_same": true,
+    "missing_from_repro": [],
+    "extra_in_repro": [],
+    "code_sections": {
+      ".data": {
+        "ref": 35456,
+        "repro": 35456,
+        "same": true
+      },
+      ".data..once": {
+        "ref": 9,
+        "repro": 9,
+        "same": true
+      },
+      ".data..read_mostly": {
+        "ref": 8,
+        "repro": 8,
+        "same": true
+      },
+      ".exit.text": {
+        "ref": 376,
+        "repro": 376,
+        "same": true
+      },
+      ".init.text": {
+        "ref": 508,
+        "repro": 508,
+        "same": true
+      },
+      ".init.text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      },
+      ".rodata": {
+        "ref": 276188,
+        "repro": 276188,
+        "same": true
+      },
+      ".text": {
+        "ref": 537108,
+        "repro": 537108,
+        "same": true
+      },
+      ".text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      }
+    },
+    "symbol_names_same": true,
+    "symbol_only_ref": [],
+    "symbol_only_repro": [],
+    "undefined_same": true,
+    "undefined_counts": [
+      668,
+      668
+    ],
+    "modinfo_diff": {}
+  },
+  "panel-inx-ili9881c-800p": {
+    "section_inventory_same": true,
+    "missing_from_repro": [],
+    "extra_in_repro": [],
+    "code_sections": {
+      ".data": {
+        "ref": 176,
+        "repro": 176,
+        "same": true
+      },
+      ".exit.text": {
+        "ref": 40,
+        "repro": 40,
+        "same": true
+      },
+      ".init.text": {
+        "ref": 56,
+        "repro": 56,
+        "same": true
+      },
+      ".init.text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      },
+      ".rodata": {
+        "ref": 1384,
+        "repro": 1384,
+        "same": true
+      },
+      ".text": {
+        "ref": 6396,
+        "repro": 6396,
+        "same": true
+      },
+      ".text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      }
+    },
+    "symbol_names_same": true,
+    "symbol_only_ref": [],
+    "symbol_only_repro": [],
+    "undefined_same": true,
+    "undefined_counts": [
+      25,
+      25
+    ],
+    "modinfo_diff": {}
+  },
+  "ubwc_config": {
+    "section_inventory_same": true,
+    "missing_from_repro": [],
+    "extra_in_repro": [],
+    "code_sections": {
+      ".init.text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      },
+      ".rodata": {
+        "ref": 12753,
+        "repro": 12753,
+        "same": true
+      },
+      ".text": {
+        "ref": 72,
+        "repro": 72,
+        "same": true
+      },
+      ".text.ftrace_trampoline": {
+        "ref": 1,
+        "repro": 1,
+        "same": true
+      }
+    },
+    "symbol_names_same": true,
+    "symbol_only_ref": [],
+    "symbol_only_repro": [],
+    "undefined_same": true,
+    "undefined_counts": [
+      2,
+      2
+    ],
+    "modinfo_diff": {}
+  }
+}

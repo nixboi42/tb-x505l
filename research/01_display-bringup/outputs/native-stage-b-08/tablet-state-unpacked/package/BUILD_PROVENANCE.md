@@ -1,0 +1,9 @@
+# Probe-09 exact build provenance
+
+Accepted parent Probe08 MSM `8ed1e924b6816899facae9e434ba66277801716314ab277776bb7df8f491cf17`, package `47cc9c8cf811f68a5649f8d69d5dde1ca3a313304acbaa3f1122a142cb57d1bb`, evidence `f941acf2164fe7d61882f94a378810539ab8390f24a617d76445696f81819eb7` verified before creating disposable tree. Parent source HEAD57ea9b913b941efb86215f9997e13c8ad7172986; tracked patch SHA256 `298e59289ac3df8081a1d4cf931fc36d76198067813299f5819ecf35be884ce3`.
+
+Separate `/home/user/tbx505x/session-2026-09-27/dsi-video-build-09/{source,build,objects-probe09}`. Same committed source basis cloned, exact accepted parent tracked patch applied, accepted untracked customPHY/Probe04/06/07/08 headers copied; prepared build/config copied. Parent untouched. Three-file observational delta SHA256 `48ffb4a23a6c951893fcb595ff46ea613e1c48c083c120f8bc735585aeb0dfbe`; exact source identities in instrumented-source.sha256 and independent review.
+
+Actual normalized config SHA64728f20c2e3e8f2d8602f90147a3cf1d48c82e7b95efc5e2314796d346d8803, unchanged. Existing Clang/LLD22 and repaired pahole at abi-repair-01/tooling/dwarves-build/pahole; same accepted tooling/runtime. Commands preserved in probe09-bootstrap.sh, probe09-stage-source.sh and probe09-build.sh. modules_prepare, then module-only `make ARCH=arm64 LLVM=-22 LOCALVERSION= M=<source>/drivers/gpu/drm/msm MO=<objects-probe09> -j4 modules`. Build01 passed without compiler errors/warnings. BTF skipped for missing local vmlinux, matching accepted deployment state and retained module-BTF config/layout. No Image/boot image/initramfs/DTB build or installation.
+
+Actual MSM SHA256 `ab0dc96aee2c9b9c722a0fec1d24d03d0e9112a64577d0996b9a8121816a8b29`. Actual ELF ABI independently inspected. Source correspondence remains RELATED_SOURCE. One-shot hardware use requires fresh baseline, package verification and off-tablet logging; no hardware command was part of this build phase.

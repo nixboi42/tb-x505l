@@ -1,0 +1,7 @@
+# Hardware identity and board facts
+
+The current board DTS at `/work/tbx505x/worktrees/display-cold/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts` declares model `Lenovo Tab M10 HD`, compatible `lenovo,tbx505x`, `qcom,sdm429`, Qualcomm MSM ID `QCOM_ID_SDM429 0` and board ID `QCOM_BOARD_ID_MTP 2` (VERIFIED_LOCAL source declarations). The preserved `/work/tbx505x/artifacts/recovery/lk2nd-log.txt` identifies `Lenovo Tab M10 HD (compatible: lenovo,tbx505x)` and records continuous splash base `0x90001000`, stride 2400, 800×1280, 3 bytes/pixel (VERIFIED_LOCAL historical log). Fresh live DT identity matching this was reported in the handoff, not re-read here.
+
+The display DTS reserves `0x90000000` size `0x01400000` with `no-map` and defines a simple framebuffer at `0x90001000` with width 800, height 1280, stride 2400, `r8g8b8`. It references PM8953 and PMI632 supplies and has Goodix GT9110, hall and volume key nodes. The panel node declares `inx,ili9881c-800p`, four DSI lanes and rotation 180. The panel driver configures four lanes, RGB888, burst video, non-continuous clock and low-power DCS transfers. These are source facts, not proof of electrical correctness.
+
+`TB-X505L` labels on stock firmware/images indicate reference-package provenance. Do not substitute that model name for the observed TB-X505X DT compatible. The exact relation of each stock DTB/DTBO entry to this tablet still needs board-ID/overlay comparison. `stock-images/tb-x505l-backup/lk2nd-log.txt` and `artifacts/recovery/lk2nd-log.txt` are separate records.

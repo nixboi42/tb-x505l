@@ -1,0 +1,2 @@
+/work/tbx505x/analysis/module-audit-01/patch-review-01/patches/0001-dsi-phy-12nm-vcca-supply.patch:4: WARNING: Missing commit description - Add an appropriate one
+total: 0 errors, 1 warnings, 13 lines checked

@@ -1,0 +1,4 @@
+All three payload modules are ELF64 AArch64 relocatable objects with vermagic exactly:
+7.1.3-msm89x7 SMP preempt mod_unload aarch64
+
+readelf -SW on payload copies finds no .BTF, .BTF.ext or .BTF.base sections. The full section tables are in module-sections.txt. readelf -sW counts 241 __kcfi_typeid_* symbols in msm.ko; panel and UBWC have zero such named symbols. The historical final-clang22-nobtf/BUILD_INFO.txt reports module-init KCFI word 0x6fbb3035 for msm and panel and reports Clang 22.1.8/LLD 22.1.8. That specific word is a build-record claim here; it was not independently recovered by disassembly during package creation. SHA identity binds these copies to the audit reference modules. Static ABI evidence does not guarantee successful runtime insertion into the presently unavailable tablet.

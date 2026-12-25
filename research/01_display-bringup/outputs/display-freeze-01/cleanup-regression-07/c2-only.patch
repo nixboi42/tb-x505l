@@ -1,0 +1,105 @@
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -21,7 +21,6 @@
+ #include <linux/spinlock.h>
+ 
+ #include <video/mipi_display.h>
+-#include "../tbx_probe06.h"
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_of.h>
+@@ -2475,27 +2474,6 @@
+ 	disable_irq(msm_host->irq);
+ }
+ 
+-void msm_dsi_host_tbx06_snapshot(struct mipi_dsi_host *host, const char *where)
+-{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	struct msm_dsi_host *h;
+-	if (!host || !tbx06_take(&shots, 12))
+-		return;
+-	h = to_msm_dsi_host(host);
+-	if (!READ_ONCE(h->power_on)) {
+-		TBX06_LOG("stage=dsi_video where=%s powered=0", where);
+-		return;
+-	}
+-	TBX06_LOG("stage=dsi_video where=%s host=%d powered=%d enabled=%d lanes=%d format=%d flags=%lx ctrl=%x vid0=%x vid1=%x active_h=%x active_v=%x total=%x hsync=%x vsync_h=%x vsync_v=%x status=%x fifo=%x intr=%x clk=%x lane_status=%x lane_ctrl=%x lane_swap=%x ack=%x timeout=%x phyerr=%x req_pixel=%lu req_byte=%lu",
+-		where, h->id, h->power_on, h->enabled, h->lanes, h->format, (unsigned long)h->mode_flags,
+-		dsi_read(h, REG_DSI_CTRL), dsi_read(h, REG_DSI_VID_CFG0), dsi_read(h, REG_DSI_VID_CFG1),
+-		dsi_read(h, REG_DSI_ACTIVE_H), dsi_read(h, REG_DSI_ACTIVE_V), dsi_read(h, REG_DSI_TOTAL),
+-		dsi_read(h, REG_DSI_ACTIVE_HSYNC), dsi_read(h, REG_DSI_ACTIVE_VSYNC_HPOS), dsi_read(h, REG_DSI_ACTIVE_VSYNC_VPOS),
+-		dsi_read(h, REG_DSI_STATUS0), dsi_read(h, REG_DSI_FIFO_STATUS), dsi_read(h, REG_DSI_INTR_CTRL), dsi_read(h, REG_DSI_CLK_STATUS),
+-		dsi_read(h, REG_DSI_LANE_STATUS), dsi_read(h, REG_DSI_LANE_CTRL), dsi_read(h, REG_DSI_LANE_SWAP_CTRL),
+-		dsi_read(h, REG_DSI_ACK_ERR_STATUS), dsi_read(h, REG_DSI_TIMEOUT_STATUS), dsi_read(h, REG_DSI_DLN0_PHY_ERR), h->pixel_clk_rate, h->byte_clk_rate);
+-}
+-
+ int msm_dsi_host_enable(struct mipi_dsi_host *host)
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+@@ -2513,7 +2491,6 @@
+ 	 * }
+ 	 */
+ 	msm_host->enabled = true;
+-	msm_dsi_host_tbx06_snapshot(host, "host_enable");
+ 	return 0;
+ }
+ 
+@@ -2577,22 +2554,14 @@
+ 	}
+ 
+ 	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
+-	pr_info("TBX505X_TRACE: dsi%d stage=power_pm ret=%d ns=%llu\n",
+-		msm_host->id, ret, (unsigned long long)ktime_get_ns());
+ 	if (ret < 0) {
+ 		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
+ 		goto fail_disable_reg;
+ 	}
+ 
+ 	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	pr_info("TBX505X_TRACE: dsi%d stage=power_rate ret=%d req_pixel=%lu got_pixel=%lu req_byte=%lu got_byte=%lu ns=%llu\n",
+-		msm_host->id, ret, msm_host->pixel_clk_rate,
+-		clk_get_rate(msm_host->pixel_clk), msm_host->byte_clk_rate,
+-		clk_get_rate(msm_host->byte_clk), (unsigned long long)ktime_get_ns());
+ 	if (!ret) {
+ 		ret = cfg_hnd->ops->link_clk_enable(msm_host);
+-		pr_info("TBX505X_TRACE: dsi%d stage=power_enable ret=%d ns=%llu\n",
+-			msm_host->id, ret, (unsigned long long)ktime_get_ns());
+ 	}
+ 	if (ret) {
+ 		pr_err("%s: failed to enable link clocks. ret=%d\n",
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -69,7 +69,6 @@
+ void msm_dsi_host_cmd_xfer_commit(struct mipi_dsi_host *host,
+ 					u32 dma_base, u32 len);
+ int msm_dsi_host_enable(struct mipi_dsi_host *host);
+-void msm_dsi_host_tbx06_snapshot(struct mipi_dsi_host *host, const char *where);
+ int msm_dsi_host_disable(struct mipi_dsi_host *host);
+ void msm_dsi_host_enable_irq(struct mipi_dsi_host *host);
+ void msm_dsi_host_disable_irq(struct mipi_dsi_host *host);
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -757,11 +757,6 @@
+ 	}
+ 
+ 	ret = regulator_bulk_enable(phy->cfg->num_regulators, phy->supplies);
+-	if (of_device_is_compatible(dev->of_node, "qcom,dsi-phy-12nm"))
+-		dev_info(dev, "TBX505X_TRACE: phy%d stage=vcca_enable ret=%d enabled=%d voltage_uv=%d\n",
+-			 phy->id, ret,
+-			 ret ? -1 : regulator_is_enabled(phy->supplies[0].consumer),
+-			 ret ? -1 : regulator_get_voltage(phy->supplies[0].consumer));
+ 	if (ret) {
+ 		DRM_DEV_ERROR(dev, "%s: regulator enable failed, %d\n",
+ 			__func__, ret);
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+@@ -436,9 +436,6 @@
+ 					(status & BIT(1)),
+ 					DSI_PLL_POLL_DELAY_US,
+ 					DSI_PLL_POLL_TIMEOUT_US);
+-	dev_info(&phy->pdev->dev,
+-		 "TBX505X_TRACE: phy%d stage=pll_lock ret=%d stat0=%#x vco=%lu\n",
+-		 phy->id, ret, status, pll->vco_rate);
+ 	if (ret) {
+ 		DRM_DEV_ERROR(&phy->pdev->dev,
+ 			      "12nm DSI PLL failed to lock, STAT0=%#x\n", status);

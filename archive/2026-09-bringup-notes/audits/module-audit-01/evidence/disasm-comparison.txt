@@ -1,0 +1,7 @@
+dsi_host_irq cmp=0
+dsi_host_transfer cmp=0
+dsi_pll_12nm_vco_set_rate cmp=0
+dsi_pll_12nm_vco_prepare cmp=0
+inx_ili9881c_800p_prepare cmp=0
+inx_ili9881c_800p_unprepare cmp=0
+qcom_ubwc_config_get_data cmp=0

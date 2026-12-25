@@ -1,0 +1,26 @@
+ arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts |  21 +-
+ drivers/gpu/drm/msm/Kconfig                        |   7 +
+ drivers/gpu/drm/msm/Makefile                       |   1 +
+ drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c            |  46 ++-
+ drivers/gpu/drm/msm/dsi/dsi.c                      |  16 +-
+ drivers/gpu/drm/msm/dsi/dsi_host.c                 |  52 ++++
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.c              |   4 +
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.h              |   1 +
+ drivers/gpu/drm/msm/msm_kms.c                      |  21 ++
+ drivers/gpu/drm/msm/msm_mdss.c                     |  34 +-
+ .../msm89x7-generated/panel-inx-ili9881c-800p.c    |  32 +-
+ drivers/soc/qcom/ubwc_config.c                     |   1 +
+ include/uapi/linux/netfilter/xt_CONNMARK.h         |   7 -
+ include/uapi/linux/netfilter/xt_DSCP.h             |  27 --
+ include/uapi/linux/netfilter/xt_MARK.h             |   7 -
+ include/uapi/linux/netfilter/xt_RATEEST.h          |  17 -
+ include/uapi/linux/netfilter/xt_TCPMSS.h           |  13 -
+ include/uapi/linux/netfilter_ipv4/ipt_ECN.h        |  34 --
+ include/uapi/linux/netfilter_ipv4/ipt_TTL.h        |  24 --
+ include/uapi/linux/netfilter_ipv6/ip6t_HL.h        |  25 --
+ net/netfilter/xt_DSCP.c                            | 161 ----------
+ net/netfilter/xt_HL.c                              | 159 ----------
+ net/netfilter/xt_RATEEST.c                         | 248 ---------------
+ net/netfilter/xt_TCPMSS.c                          | 346 ---------------------
+ .../Z6.0+pooncelock+poonceLock+pombonce.litmus     |  42 ---
+ 25 files changed, 221 insertions(+), 1125 deletions(-)

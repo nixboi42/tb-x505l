@@ -1,0 +1,17 @@
+971db97e34106d81fd7017ce91d77d4f51d362dc3bf1ac602ae3fde256d08f82  /work/tbx505x/docs/recovered-state/battery/diff-stat.txt
+422b674032c57262f76244ddd8e0ffe1dabba0794cf231c1ed37976e96a6fbd8  /work/tbx505x/docs/recovered-state/battery/head.txt
+1636f0e653ea8d8a0fd72e19c365c6de22304f12aec4551a554f04c3535f52cf  /work/tbx505x/docs/recovered-state/battery/status.txt
+f47292888d22d13df08b7cccf7b8125a4a83ddb6ef77cbf65414b449ae59aefc  /work/tbx505x/docs/recovered-state/battery/worktree.patch
+087e8579823a6ed90171953f88e1841ae7eed0b79f2cded27adc6053208312d8  /work/tbx505x/docs/recovered-state/display-clang22-src/diff-stat.txt
+422b674032c57262f76244ddd8e0ffe1dabba0794cf231c1ed37976e96a6fbd8  /work/tbx505x/docs/recovered-state/display-clang22-src/head.txt
+af8219ce0aa5e89d29d818c63c1bff9b7d6fa8358657714ae754921afd08937c  /work/tbx505x/docs/recovered-state/display-clang22-src/status.txt
+081009765dd6715ce6f2b02bb0bdcf517a3cddf803b3d91e0408c3a30960c6b9  /work/tbx505x/docs/recovered-state/display-clang22-src/worktree.patch
+554f753a72dfb5a23fdb359c3d7bdf0544e8ebcd95a44fe05ab7ee25d43b8e79  /work/tbx505x/docs/recovered-state/display-cold/diff-stat.txt
+422b674032c57262f76244ddd8e0ffe1dabba0794cf231c1ed37976e96a6fbd8  /work/tbx505x/docs/recovered-state/display-cold/head.txt
+a0915c1e56e96897ded247a2b86b5217b289cf57f738da7f0f98154ee18641bb  /work/tbx505x/docs/recovered-state/display-cold/status.txt
+4fed858ade087444ebb0ab21d0e983241d0dba47863ac4da2a641f1269892083  /work/tbx505x/docs/recovered-state/display-cold/worktree.patch
+a9a4e6d9472fa5d3f4a55059c1e3fdd46846b1f40fc0f816e611b5517bf5bfd0  /work/tbx505x/docs/recovered-state/SHA256SUMS
+80c13729783cc15bf930a5efcc4d7d708624cb71894709280234c8a2c8b36f38  /work/tbx505x/docs/recovered-state/venus-dt/diff-stat.txt
+422b674032c57262f76244ddd8e0ffe1dabba0794cf231c1ed37976e96a6fbd8  /work/tbx505x/docs/recovered-state/venus-dt/head.txt
+8e538780f27521cef6331cb4df510de3ab958917bb7c57620d1eac1c2e43cb20  /work/tbx505x/docs/recovered-state/venus-dt/status.txt
+bd786389d4afc74ca99782b5d03cb4b5fe2f45f2ab5f41a02dd2a98107745ee8  /work/tbx505x/docs/recovered-state/venus-dt/worktree.patch

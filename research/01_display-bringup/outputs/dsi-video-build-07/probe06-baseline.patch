@@ -1,0 +1,1057 @@
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891b..8e8c60b39 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -82,8 +82,8 @@ key-volup {
+ 	};
+ 
+ 	reserved-memory {
+-		framebuffer_mem: framebuffer@90001000 {
+-			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++		splash_mem: splash@90000000 {
++			reg = <0x0 0x90000000 0x0 0x01400000>;
+ 			no-map;
+ 		};
+ 
+@@ -488,11 +488,6 @@ &gpu {
+ 	status = "okay";
+ };
+ 
+-/* Experimental: instantiate MSM DRM master */
+-&mdss {
+-	status = "okay";
+-};
+-
+ &mdss {
+ 	status = "okay";
+ };
+@@ -506,6 +501,7 @@ &mdss_dsi0 {
+ 	panel@0 {
+ 		compatible = "inx,ili9881c-800p";
+ 		reg = <0>;
++		rotation = <180>;
+ 
+ 		reset-gpios = <&tlmm 60 GPIO_ACTIVE_LOW>;
+ 
+diff --git a/drivers/gpu/drm/msm/Kconfig b/drivers/gpu/drm/msm/Kconfig
+index 250246f81..1ed86aa7c 100644
+--- a/drivers/gpu/drm/msm/Kconfig
++++ b/drivers/gpu/drm/msm/Kconfig
+@@ -138,6 +138,13 @@ config DRM_MSM_DSI
+ 	  Choose this option if you have a need for MIPI DSI connector
+ 	  support.
+ 
++config DRM_MSM_DSI_12NM_PHY
++	bool "Enable DSI 12nm PHY driver in MSM DRM"
++	depends on DRM_MSM_DSI
++	default y
++	help
++	  Choose this option if the 12nm DSI PHY is used on the platform.
++
+ config DRM_MSM_DSI_28NM_PHY
+ 	bool "Enable DSI 28nm PHY driver in MSM DRM"
+ 	depends on DRM_MSM_DSI
+diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
+index ba45e99be..4f1ff5256 100644
+--- a/drivers/gpu/drm/msm/Makefile
++++ b/drivers/gpu/drm/msm/Makefile
+@@ -155,6 +155,7 @@ msm-display-$(CONFIG_DRM_MSM_DSI) += dsi/dsi.o \
+ 			dsi/dsi_manager.o \
+ 			dsi/phy/dsi_phy.o
+ 
++msm-display-$(CONFIG_DRM_MSM_DSI_12NM_PHY) += dsi/phy/dsi_phy_12nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_PHY) += dsi/phy/dsi_phy_28nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_20NM_PHY) += dsi/phy/dsi_phy_20nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_8960_PHY) += dsi/phy/dsi_phy_28nm_8960.o
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+index 411a6fa83..7978cb19d 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+@@ -7,6 +7,7 @@
+  */
+ 
+ #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
++#include "../../tbx_probe06.h"
+ #include <linux/sort.h>
+ #include <linux/debugfs.h>
+ #include <linux/ktime.h>
+@@ -578,6 +579,15 @@ static void _dpu_crtc_blend_setup(struct drm_crtc *crtc)
+ 		if (lm->ops.setup_blendstage)
+ 			lm->ops.setup_blendstage(lm, mixer[i].hw_lm->idx,
+ 				&stage_cfg[i / PIPES_PER_STAGE]);
++		{
++			static atomic_t shots = ATOMIC_INIT(0);
++			if (tbx06_take(&shots, 4))
++				TBX06_LOG("stage=lm_ctl crtc=%u lm=%d ctl=%d lm_base=%x ctl_base=%x lm_op=%x lm_out=%x layer=%x layer_ext=%x top=%x flush=%x pending=%x",
++					crtc->base.id, lm->idx, ctl->idx, lm->cap->base, ctl->caps->base,
++					DPU_REG_READ(&lm->hw, 0), DPU_REG_READ(&lm->hw, 4),
++					DPU_REG_READ(&ctl->hw, (lm->idx - LM_0) * 4), DPU_REG_READ(&ctl->hw, 0x40 + (lm->idx - LM_0) * 4),
++					DPU_REG_READ(&ctl->hw, 0x14), DPU_REG_READ(&ctl->hw, 0x18), ctl->ops.get_pending_flush(ctl));
++		}
+ 	}
+ }
+ 
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+index ba810f26e..0fb451798 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+@@ -11,6 +11,28 @@
+ #include "dpu_trace.h"
+ #include "disp/msm_disp_snapshot.h"
+ #include "msm_dsc_helper.h"
++#include "../../tbx_probe06.h"
++#include "../../dsi/dsi.h"
++
++static void tbx06_video_state(struct dpu_encoder_phys *p, const char *where)
++{
++	static atomic_t shots = ATOMIC_INIT(0);
++	struct dpu_hw_intf *intf = p->hw_intf;
++	struct dpu_hw_ctl *ctl = p->hw_ctl;
++	void __iomem *top = p->dpu_kms->mmio;
++	if (!intf || !ctl || !tbx06_take(&shots, 12))
++		return;
++	TBX06_LOG("stage=intf where=%s enc=%u crtc=%u intf=%d intf_base=%x ctl=%d state=%d vref=%d pending=%d vsync_count=%d irq=%u underruns=%d top=%x flush=%x pending_flush=%x timing=%x cfg=%x hsync=%x vperiod=%x vpulse=%x vstart=%x vend=%x hctl=%x polarity=%x panel_fmt=%x count_en=%x frame=%u line=%u fetch=%x irq_status=%x irq_en=%x",
++		where, p->parent->base.id, p->parent->crtc ? p->parent->crtc->base.id : 0, intf->idx, intf->cap->base, ctl->idx,
++		p->enable_state, p->vblank_refcount, atomic_read(&p->pending_kickoff_cnt), atomic_read(&p->vsync_cnt), p->irq[INTR_IDX_VSYNC], atomic_read(&p->underrun_cnt),
++		DPU_REG_READ(&ctl->hw, 0x14), DPU_REG_READ(&ctl->hw, 0x18), ctl->ops.get_pending_flush(ctl),
++		DPU_REG_READ(&intf->hw, 0), DPU_REG_READ(&intf->hw, 4), DPU_REG_READ(&intf->hw, 8), DPU_REG_READ(&intf->hw, 0x0c),
++		DPU_REG_READ(&intf->hw, 0x14), DPU_REG_READ(&intf->hw, 0x1c), DPU_REG_READ(&intf->hw, 0x24), DPU_REG_READ(&intf->hw, 0x3c),
++		DPU_REG_READ(&intf->hw, 0x50), DPU_REG_READ(&intf->hw, 0x90), DPU_REG_READ(&intf->hw, 0xa8), DPU_REG_READ(&intf->hw, 0xac), DPU_REG_READ(&intf->hw, 0xb0), DPU_REG_READ(&intf->hw, 0x170),
++		readl_relaxed(top + 0x14), readl_relaxed(top + 0x10));
++	if (p->dpu_kms->base.dsi[0])
++		msm_dsi_host_tbx06_snapshot(p->dpu_kms->base.dsi[0]->host, where);
++}
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_managed.h>
+@@ -365,6 +387,12 @@ static void dpu_encoder_phys_vid_vblank_irq(void *arg)
+ 
+ 	dpu_encoder_frame_done_callback(phys_enc->parent, phys_enc,
+ 			DPU_ENCODER_FRAME_EVENT_DONE);
++	{
++		static atomic_t callbacks = ATOMIC_INIT(0);
++		int n = tbx06_event(&callbacks, 8);
++		if (n == 1 || n == 2 || n == 8)
++			tbx06_video_state(phys_enc, n == 8 ? "vsync8" : "vsync_first2");
++	}
+ 
+ 	DPU_ATRACE_END("vblank_irq");
+ }
+@@ -434,6 +462,11 @@ static int dpu_encoder_phys_vid_control_vblank_irq(
+ 
+ end:
+ 	mutex_unlock(&phys_enc->vblank_ctl_lock);
++	{
++		static atomic_t shots = ATOMIC_INIT(0);
++		if (tbx06_take(&shots, 4))
++			TBX06_LOG("stage=vblank_control enc=%u intf=%d enable=%d old_ref=%d new_ref=%d irq=%u ret=%d", phys_enc->parent->base.id, phys_enc->hw_intf->idx, enable, refcount, phys_enc->vblank_refcount, phys_enc->irq[INTR_IDX_VSYNC], ret);
++	}
+ 	if (ret) {
+ 		DRM_ERROR("failed: id:%u intf:%d ret:%d enable:%d refcnt:%d\n",
+ 			  DRMID(phys_enc->parent),
+@@ -500,6 +533,11 @@ static void dpu_encoder_phys_vid_enable(struct dpu_encoder_phys *phys_enc)
+ 	/* ctl_flush & timing engine enable will be triggered by framework */
+ 	if (phys_enc->enable_state == DPU_ENC_DISABLED)
+ 		phys_enc->enable_state = DPU_ENC_ENABLING;
++	{
++		static atomic_t shots = ATOMIC_INIT(0);
++		if (tbx06_take(&shots, 2))
++			tbx06_video_state(phys_enc, "encoder_enable_done");
++	}
+ }
+ 
+ static int dpu_encoder_phys_vid_wait_for_tx_complete(
+@@ -542,9 +580,19 @@ static int dpu_encoder_phys_vid_wait_for_commit_done(
+ 		(hw_ctl->ops.get_flush_register(hw_ctl) == 0),
+ 		msecs_to_jiffies(50));
+ 	if (ret <= 0) {
++		{
++			static atomic_t shots = ATOMIC_INIT(0);
++			if (tbx06_take(&shots, 2))
++				tbx06_video_state(phys_enc, "flush_wait_timeout");
++		}
+ 		DPU_ERROR("vblank timeout: %x\n", hw_ctl->ops.get_flush_register(hw_ctl));
+ 		return -ETIMEDOUT;
+ 	}
++	{
++		static atomic_t shots = ATOMIC_INIT(0);
++		if (tbx06_take(&shots, 2))
++			tbx06_video_state(phys_enc, "flush_wait_success");
++	}
+ 
+ 	return 0;
+ }
+@@ -659,12 +707,14 @@ static void dpu_encoder_phys_vid_handle_post_kickoff(
+ 	 * Video encoders need to turn on their interfaces now
+ 	 */
+ 	if (phys_enc->enable_state == DPU_ENC_ENABLING) {
++		tbx06_video_state(phys_enc, "before_intf_enable");
+ 		trace_dpu_enc_phys_vid_post_kickoff(DRMID(phys_enc->parent),
+ 				    phys_enc->hw_intf->idx - INTF_0);
+ 		spin_lock_irqsave(phys_enc->enc_spinlock, lock_flags);
+ 		phys_enc->hw_intf->ops.enable_timing(phys_enc->hw_intf, 1);
+ 		spin_unlock_irqrestore(phys_enc->enc_spinlock, lock_flags);
+ 		phys_enc->enable_state = DPU_ENC_ENABLED;
++		tbx06_video_state(phys_enc, "after_intf_enable");
+ 	}
+ }
+ 
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c
+index 5b7cd5241..18482b29f 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c
+@@ -14,6 +14,7 @@
+ #include "dpu_hw_util.h"
+ #include "dpu_hw_mdss.h"
+ #include "dpu_trace.h"
++#include "../../tbx_probe06.h"
+ 
+ /*
+  * Register offsets in MDSS register file for the interrupt registers
+@@ -351,6 +352,11 @@ irqreturn_t dpu_core_irq(struct msm_kms *kms)
+ 
+ 		/* Read enable mask */
+ 		enable_mask = DPU_REG_READ(&intr->hw, intr->intr_set[reg_idx].en_off);
++		if (reg_idx == MDP_SSPP_TOP0_INTR && irq_status) {
++			static atomic_t shots = ATOMIC_INIT(0);
++			if (tbx06_take(&shots, 4))
++				TBX06_LOG("stage=display_irq_preclear raw=%x mask=%x vsync0=%d underrun0=%d enabled_vsync0=%d", irq_status, enable_mask, !!(irq_status & BIT(27)), !!(irq_status & BIT(26)), !!(enable_mask & BIT(27)));
++		}
+ 
+ 		/* and clear the interrupt */
+ 		if (irq_status)
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+index 35f7af474..83798fc12 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -28,6 +28,7 @@
+ #include "disp/msm_disp_snapshot.h"
+ 
+ #include "dpu_core_irq.h"
++#include "../../tbx_probe06.h"
+ #include "dpu_crtc.h"
+ #include "dpu_encoder.h"
+ #include "dpu_formats.h"
+@@ -440,7 +441,10 @@ static void dpu_kms_disable_vblank(struct msm_kms *kms, struct drm_crtc *crtc)
+ static void dpu_kms_enable_commit(struct msm_kms *kms)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
+-	pm_runtime_get_sync(&dpu_kms->pdev->dev);
++	int ret = pm_runtime_get_sync(&dpu_kms->pdev->dev);
++	static atomic_t shots = ATOMIC_INIT(0);
++	if (tbx06_take(&shots, 2))
++		TBX06_LOG("stage=dpu_commit_pm ret=%d", ret);
+ }
+ 
+ static void dpu_kms_disable_commit(struct msm_kms *kms)
+diff --git a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+index 3c315d580..dcfe51ac8 100644
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -6,6 +6,7 @@
+  */
+ 
+ #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
++#include "../../tbx_probe06.h"
+ 
+ #include <linux/debugfs.h>
+ #include <linux/dma-buf.h>
+@@ -1566,6 +1567,16 @@ static void dpu_plane_sspp_atomic_update(struct drm_plane *plane,
+ 					   &pstate->pipe_cfg[i], fmt,
+ 					   drm_mode_vrefresh(&crtc->mode),
+ 					   &pstate->layout);
++		{
++			static atomic_t shots = ATOMIC_INIT(0);
++			struct dpu_hw_sspp *s = pstate->pipe[i].sspp;
++			if (tbx06_take(&shots, 4))
++				TBX06_LOG("stage=sspp plane=%u fb=%u sspp=%d base=%x visible=%d layout_addr=%x stride=%u srcsize=%x srcxy=%x outsize=%x outxy=%x addr=%x ystride=%x format=%x unpack=%x op=%x",
++					plane->base.id, fb->base.id, s->idx, s->cap->base, new_state->visible,
++					pstate->layout.plane_addr[0], pstate->layout.plane_pitch[0],
++					DPU_REG_READ(&s->hw, 0x00), DPU_REG_READ(&s->hw, 0x08), DPU_REG_READ(&s->hw, 0x0c), DPU_REG_READ(&s->hw, 0x10),
++					DPU_REG_READ(&s->hw, 0x14), DPU_REG_READ(&s->hw, 0x24), DPU_REG_READ(&s->hw, 0x30), DPU_REG_READ(&s->hw, 0x34), DPU_REG_READ(&s->hw, 0x38));
++		}
+ 	}
+ 
+ 	if (pstate->needs_qos_remap)
+diff --git a/drivers/gpu/drm/msm/dsi/dsi.h b/drivers/gpu/drm/msm/dsi/dsi.h
+index 93c028a12..6193a976f 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi.h
++++ b/drivers/gpu/drm/msm/dsi/dsi.h
+@@ -69,6 +69,7 @@ int msm_dsi_host_cmd_rx(struct mipi_dsi_host *host,
+ void msm_dsi_host_cmd_xfer_commit(struct mipi_dsi_host *host,
+ 					u32 dma_base, u32 len);
+ int msm_dsi_host_enable(struct mipi_dsi_host *host);
++void msm_dsi_host_tbx06_snapshot(struct mipi_dsi_host *host, const char *where);
+ int msm_dsi_host_disable(struct mipi_dsi_host *host);
+ void msm_dsi_host_enable_irq(struct mipi_dsi_host *host);
+ void msm_dsi_host_disable_irq(struct mipi_dsi_host *host);
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index 117240694..b999b9321 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -4,10 +4,12 @@
+  */
+ 
+ #include <linux/clk.h>
++#include <linux/clk-provider.h>
+ #include <linux/delay.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/err.h>
+ #include <linux/interrupt.h>
++#include <linux/ktime.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/of.h>
+ #include <linux/of_graph.h>
+@@ -19,6 +21,7 @@
+ #include <linux/spinlock.h>
+ 
+ #include <video/mipi_display.h>
++#include "../tbx_probe06.h"
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_of.h>
+@@ -180,6 +183,11 @@ struct msm_dsi_host {
+ 	bool cphy_mode;
+ 
+ 	u32 dma_cmd_ctrl_restore;
++	u32 tbx_trace_seq; /* Temporary probe instrumentation. */
++	void __iomem *tbx_gcc; /* Read-only diagnostic alias. */
++	struct msm_dsi_phy *tbx_phy;
++	const void *tbx_dma_ptr;
++	u32 tbx_dma_len;
+ 
+ 	bool registered;
+ 	bool power_on;
+@@ -197,6 +205,29 @@ static inline void dsi_write(struct msm_dsi_host *msm_host, u32 reg, u32 data)
+ 	writel(data, msm_host->ctrl_base + reg);
+ }
+ 
++#include "tbx_probe04_trace.h"
++
++/* Temporary TB-X505X probe trace; called only with host clocks active. */
++static void tbx_dsi_trace_regs(struct msm_dsi_host *msm_host, const char *stage)
++{
++	tbx04_snapshot(msm_host, stage, 0);
++	pr_info("TBX505X_TRACE: dsi%d seq=%u stage=%s ns=%llu ctrl=%#x status0=%#x clk_status=%#x intr=%#x dma_ctrl=%#x dma_base=%#x dma_len=%#x trig=%#x fifo=%#x ack=%#x timeout=%#x phyerr=%#x\n",
++		msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), stage,
++		(unsigned long long)ktime_get_ns(),
++		dsi_read(msm_host, REG_DSI_CTRL),
++		dsi_read(msm_host, REG_DSI_STATUS0),
++		dsi_read(msm_host, REG_DSI_CLK_STATUS),
++		dsi_read(msm_host, REG_DSI_INTR_CTRL),
++		dsi_read(msm_host, REG_DSI_CMD_DMA_CTRL),
++		dsi_read(msm_host, REG_DSI_DMA_BASE),
++		dsi_read(msm_host, REG_DSI_DMA_LEN),
++		dsi_read(msm_host, REG_DSI_TRIG_DMA),
++		dsi_read(msm_host, REG_DSI_FIFO_STATUS),
++		dsi_read(msm_host, REG_DSI_ACK_ERR_STATUS),
++		dsi_read(msm_host, REG_DSI_TIMEOUT_STATUS),
++		dsi_read(msm_host, REG_DSI_DLN0_PHY_ERR));
++}
++
+ static const struct msm_dsi_cfg_handler *
+ dsi_get_config(struct msm_dsi_host *msm_host)
+ {
+@@ -385,21 +416,30 @@ int dsi_link_clk_set_rate_6g(struct msm_dsi_host *msm_host)
+ 	DBG("Set clk rates: pclk=%lu, byteclk=%lu",
+ 	    msm_host->pixel_clk_rate, msm_host->byte_clk_rate);
+ 
++	if (tbx04_on(msm_host)) tbx04_window = "opp_byte";
++	tbx04_snapshot(msm_host, "before_opp_byte", 0);
+ 	ret = dev_pm_opp_set_rate(&msm_host->pdev->dev,
+ 				  msm_host->byte_clk_rate);
++	tbx04_snapshot(msm_host, "after_opp_byte", ret);
+ 	if (ret) {
+ 		pr_err("%s: dev_pm_opp_set_rate failed %d\n", __func__, ret);
+ 		return ret;
+ 	}
+ 
++	if (tbx04_on(msm_host)) tbx04_window = "pixel_restore";
++	tbx04_snapshot(msm_host, "before_pixel_rate", 0);
+ 	ret = clk_set_rate(msm_host->pixel_clk, msm_host->pixel_clk_rate);
++	tbx04_snapshot(msm_host, "after_pixel_rate", ret);
+ 	if (ret) {
+ 		pr_err("%s: Failed to set rate pixel clk, %d\n", __func__, ret);
+ 		return ret;
+ 	}
+ 
+ 	if (msm_host->byte_intf_clk) {
++		if (tbx04_on(msm_host)) tbx04_window = "byte_intf";
++		tbx04_snapshot(msm_host, "before_byte_intf_rate", 0);
+ 		ret = clk_set_rate(msm_host->byte_intf_clk, msm_host->byte_intf_clk_rate);
++		tbx04_snapshot(msm_host, "after_byte_intf_rate", ret);
+ 		if (ret) {
+ 			pr_err("%s: Failed to set rate byte intf clk, %d\n",
+ 			       __func__, ret);
+@@ -434,25 +474,30 @@ int dsi_link_clk_enable_6g(struct msm_dsi_host *msm_host)
+ {
+ 	int ret;
+ 
++	if (tbx04_on(msm_host)) tbx04_window = "enable";
+ 	ret = clk_prepare_enable(msm_host->esc_clk);
++	tbx04_snapshot(msm_host, "enable_esc", ret);
+ 	if (ret) {
+ 		pr_err("%s: Failed to enable dsi esc clk\n", __func__);
+ 		goto error;
+ 	}
+ 
+ 	ret = clk_prepare_enable(msm_host->byte_clk);
++	tbx04_snapshot(msm_host, "enable_byte", ret);
+ 	if (ret) {
+ 		pr_err("%s: Failed to enable dsi byte clk\n", __func__);
+ 		goto byte_clk_err;
+ 	}
+ 
+ 	ret = clk_prepare_enable(msm_host->pixel_clk);
++	tbx04_snapshot(msm_host, "enable_pixel", ret);
+ 	if (ret) {
+ 		pr_err("%s: Failed to enable dsi pixel clk\n", __func__);
+ 		goto pixel_clk_err;
+ 	}
+ 
+ 	ret = clk_prepare_enable(msm_host->byte_intf_clk);
++	tbx04_snapshot(msm_host, "enable_byte_intf", ret);
+ 	if (ret) {
+ 		pr_err("%s: Failed to enable byte intf clk\n",
+ 			   __func__);
+@@ -546,14 +591,30 @@ int dsi_link_clk_enable_v2(struct msm_dsi_host *msm_host)
+ 	return ret;
+ }
+ 
+-void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++static void tbx05_link_clk_disable_6g(struct msm_dsi_host *msm_host,
++				    bool retain_opp)
+ {
+-	/* Drop the performance state vote */
+-	dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++	int tbx_drop_ret;
++
++	/* Probe-05 retains only the powered host's inter-transfer OPP vote. */
++	if (tbx04_on(msm_host)) tbx04_window = "opp_drop";
++	tbx04_snapshot(msm_host, "before_opp_drop", 0);
++	if (retain_opp) {
++		tbx04_snapshot(msm_host, "opp_drop_retained", 0);
++	} else {
++		tbx_drop_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++		tbx04_snapshot(msm_host, "after_opp_drop", tbx_drop_ret);
++	}
+ 	clk_disable_unprepare(msm_host->esc_clk);
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+ 	clk_disable_unprepare(msm_host->byte_intf_clk);
+ 	clk_disable_unprepare(msm_host->byte_clk);
++	tbx04_snapshot(msm_host, "after_clock_release", 0);
++}
++
++void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++{
++	tbx05_link_clk_disable_6g(msm_host, false);
+ }
+ 
+ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
+@@ -1365,6 +1426,13 @@ static int dsi_cmd_dma_add(struct msm_dsi_host *msm_host,
+ 	if (packet.size < len)
+ 		memset(data + packet.size, 0xff, len - packet.size);
+ 
++	if (tbx04_on(msm_host)) {
++		tbx04_window = "dma_buffer";
++		msm_host->tbx_dma_ptr = data;
++		msm_host->tbx_dma_len = len;
++		tbx04_dma(msm_host);
++	}
++
+ 	if (cfg_hnd->ops->tx_buf_put)
+ 		cfg_hnd->ops->tx_buf_put(msm_host);
+ 
+@@ -1458,11 +1526,14 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
+ 	if (triggered) {
+ 		ret = wait_for_completion_timeout(&msm_host->dma_comp,
+ 					msecs_to_jiffies(200));
++		tbx04_snapshot(msm_host, "completion_wait", ret);
+ 		DBG("ret=%d", ret);
+-		if (ret == 0)
++		if (ret == 0) {
++			tbx_dsi_trace_regs(msm_host, "timeout");
+ 			ret = -ETIMEDOUT;
+-		else
++		} else {
+ 			ret = len;
++		}
+ 	} else {
+ 		ret = len;
+ 	}
+@@ -1549,7 +1620,25 @@ static int dsi_cmds2buf_tx(struct msm_dsi_host *msm_host,
+ 		return -EINVAL;
+ 	}
+ 
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet type=%#x tx_len=%zu dma_len=%d flags=%#x bytes=%*ph ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
++			msg->tx_len, len, msg->flags,
++			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
++			(unsigned long long)ktime_get_ns());
+ 	ret = dsi_cmd_dma_tx(msm_host, len);
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 256 || ret < len)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_result type=%#x tx_len=%zu dma_len=%d dma_ret=%d success=%u bytes=%*ph ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
++			msg->tx_len, len, ret, ret >= len,
++			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
++			(unsigned long long)ktime_get_ns());
++	if (ret == -ETIMEDOUT)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_timeout type=%#x tx_len=%zu dma_len=%d flags=%#x bytes=%*ph ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
++			msg->tx_len, len, msg->flags,
++			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
++			(unsigned long long)ktime_get_ns());
+ 	if (ret < 0) {
+ 		pr_err("%s: cmd dma tx failed, type=0x%x, data0=0x%x, len=%d, ret=%d\n",
+ 			__func__, msg->type, (*(u8 *)(msg->tx_buf)), len, ret);
+@@ -1682,6 +1771,8 @@ static irqreturn_t dsi_host_irq(int irq, void *ptr)
+ {
+ 	struct msm_dsi_host *msm_host = ptr;
+ 	u32 isr;
++	u64 tbx_irq_ns;
++	u32 tbx_irq_seq;
+ 	unsigned long flags;
+ 
+ 	if (!msm_host->ctrl_base)
+@@ -1691,6 +1782,8 @@ static irqreturn_t dsi_host_irq(int irq, void *ptr)
+ 	isr = dsi_read(msm_host, REG_DSI_INTR_CTRL);
+ 	dsi_write(msm_host, REG_DSI_INTR_CTRL, isr);
+ 	spin_unlock_irqrestore(&msm_host->intr_lock, flags);
++	tbx_irq_ns = ktime_get_ns();
++	tbx_irq_seq = READ_ONCE(msm_host->tbx_trace_seq);
+ 
+ 	DBG("isr=0x%x, id=%d", isr, msm_host->id);
+ 
+@@ -1703,6 +1796,16 @@ static irqreturn_t dsi_host_irq(int irq, void *ptr)
+ 	if (isr & DSI_IRQ_CMD_DMA_DONE)
+ 		complete(&msm_host->dma_comp);
+ 
++	if (READ_ONCE(msm_host->tbx_trace_seq) &&
++	    (READ_ONCE(msm_host->tbx_trace_seq) <= 3 ||
++	     (isr & (DSI_IRQ_CMD_DMA_DONE | DSI_IRQ_ERROR))))
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=irq raw=%#x dma_done=%u dma_mask=%u ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), isr,
++			!!(isr & DSI_IRQ_CMD_DMA_DONE),
++			!!(isr & DSI_IRQ_MASK_CMD_DMA_DONE),
++			(unsigned long long)tbx_irq_ns);
++
++	tbx04_irq(msm_host, tbx_irq_seq, isr, tbx_irq_ns);
+ 	return IRQ_HANDLED;
+ }
+ 
+@@ -1773,7 +1876,16 @@ static ssize_t dsi_host_transfer(struct mipi_dsi_host *host,
+ 		return -EINVAL;
+ 
+ 	mutex_lock(&msm_host->cmd_mutex);
++	WRITE_ONCE(msm_host->tbx_trace_seq, msm_host->tbx_trace_seq + 1);
++	tbx04_begin(msm_host);
++	if (msg->tx_buf && msg->tx_len)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer type=%#x tx_len=%zu flags=%#x bytes=%*ph ns=%llu\n",
++			msm_host->id, msm_host->tbx_trace_seq, msg->type,
++			msg->tx_len, msg->flags,
++			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
++			(unsigned long long)ktime_get_ns());
+ 	ret = msm_dsi_manager_cmd_xfer(msm_host->id, msg);
++	tbx04_end(msm_host, ret);
+ 	mutex_unlock(&msm_host->cmd_mutex);
+ 
+ 	return ret;
+@@ -2087,6 +2199,7 @@ int msm_dsi_host_init(struct msm_dsi *msm_dsi)
+ 	msm_dsi->id = msm_host->id;
+ 
+ 	DBG("Dsi Host %d initialized", msm_host->id);
++	tbx04_setup(msm_host);
+ 	return 0;
+ }
+ 
+@@ -2160,6 +2273,10 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
++	int ret;
++
++	if (tbx04_on(msm_host)) tbx04_window = "prepare";
++	tbx04_snapshot(msm_host, "prepare_entry", 0);
+ 
+ 	/* TODO: make sure dsi_cmd_mdp is idle.
+ 	 * Since DSI6G v1.2.0, we can set DSI_TRIG_CTRL.BLOCK_DMA_WITHIN_FRAME
+@@ -2171,9 +2288,43 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	 * mdss interrupt is generated in mdp core clock domain
+ 	 * mdp clock need to be enabled to receive dsi interrupt
+ 	 */
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
+-	cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	cfg_hnd->ops->link_clk_enable(msm_host);
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	tbx04_snapshot(msm_host, "prepare_pm", ret);
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret < 0)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_pm ret=%d ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
++			(unsigned long long)ktime_get_ns());
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		return ret;
++	}
++
++	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
++	tbx04_snapshot(msm_host, "prepare_rate", ret);
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_rate ret=%d req_pixel=%lu got_pixel=%lu req_byte=%lu got_byte=%lu parent=%lu ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
++			msm_host->pixel_clk_rate, clk_get_rate(msm_host->pixel_clk),
++			msm_host->byte_clk_rate, clk_get_rate(msm_host->byte_clk),
++			clk_get_rate(clk_get_parent(msm_host->pixel_clk)),
++			(unsigned long long)ktime_get_ns());
++	if (ret) {
++		pr_err("%s: link clock rate failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
++
++	ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	tbx04_snapshot(msm_host, "prepare_enable", ret);
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_enable ret=%d esc_on=%d byte_on=%d pixel_on=%d ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
++			__clk_is_enabled(msm_host->esc_clk), __clk_is_enabled(msm_host->byte_clk),
++			__clk_is_enabled(msm_host->pixel_clk),
++			(unsigned long long)ktime_get_ns());
++	if (ret) {
++		pr_err("%s: link clock enable failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
+ 
+ 	/* TODO: vote for bus bandwidth */
+ 
+@@ -2188,6 +2339,10 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_DMA_DONE, 1);
+ 
+ 	return 0;
++
++fail_runtime_put:
++	pm_runtime_put(&msm_host->pdev->dev);
++	return ret;
+ }
+ 
+ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+@@ -2196,6 +2351,8 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+ 
++	if (tbx04_on(msm_host)) tbx04_window = "restore";
++	tbx04_snapshot(msm_host, "restore_entry", 0);
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_DMA_DONE, 0);
+ 	dsi_write(msm_host, REG_DSI_CTRL, msm_host->dma_cmd_ctrl_restore);
+ 
+@@ -2204,7 +2361,13 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+ 
+ 	/* TODO: unvote for bus bandwidth */
+ 
+-	cfg_hnd->ops->link_clk_disable(msm_host);
++	if (msm_host->power_on && msm_host->id == 0 &&
++	    of_machine_is_compatible("lenovo,tbx505x") &&
++	    cfg_hnd->ops->link_clk_disable == dsi_link_clk_disable_6g)
++		tbx05_link_clk_disable_6g(msm_host, true);
++	else
++		cfg_hnd->ops->link_clk_disable(msm_host);
++	tbx04_snapshot(msm_host, "before_runtime_put", 0);
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ }
+ 
+@@ -2361,10 +2524,15 @@ void msm_dsi_host_cmd_xfer_commit(struct mipi_dsi_host *host, u32 dma_base,
+ 
+ 	dsi_write(msm_host, REG_DSI_DMA_BASE, dma_base);
+ 	dsi_write(msm_host, REG_DSI_DMA_LEN, len);
++	if (tbx04_on(msm_host)) tbx04_window = "dma_kick";
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3)
++		tbx_dsi_trace_regs(msm_host, "pre_kick");
+ 	dsi_write(msm_host, REG_DSI_TRIG_DMA, 1);
+ 
+ 	/* Make sure trigger happens */
+ 	wmb();
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3)
++		tbx_dsi_trace_regs(msm_host, "post_kick");
+ }
+ 
+ void msm_dsi_host_set_phy_mode(struct mipi_dsi_host *host,
+@@ -2427,6 +2595,27 @@ void msm_dsi_host_disable_irq(struct mipi_dsi_host *host)
+ 	disable_irq(msm_host->irq);
+ }
+ 
++void msm_dsi_host_tbx06_snapshot(struct mipi_dsi_host *host, const char *where)
++{
++	static atomic_t shots = ATOMIC_INIT(0);
++	struct msm_dsi_host *h;
++	if (!host || !tbx06_take(&shots, 12))
++		return;
++	h = to_msm_dsi_host(host);
++	if (!READ_ONCE(h->power_on)) {
++		TBX06_LOG("stage=dsi_video where=%s powered=0", where);
++		return;
++	}
++	TBX06_LOG("stage=dsi_video where=%s host=%d powered=%d enabled=%d lanes=%d format=%d flags=%lx ctrl=%x vid0=%x vid1=%x active_h=%x active_v=%x total=%x hsync=%x vsync_h=%x vsync_v=%x status=%x fifo=%x intr=%x clk=%x lane_status=%x lane_ctrl=%x lane_swap=%x ack=%x timeout=%x phyerr=%x req_pixel=%lu req_byte=%lu",
++		where, h->id, h->power_on, h->enabled, h->lanes, h->format, (unsigned long)h->mode_flags,
++		dsi_read(h, REG_DSI_CTRL), dsi_read(h, REG_DSI_VID_CFG0), dsi_read(h, REG_DSI_VID_CFG1),
++		dsi_read(h, REG_DSI_ACTIVE_H), dsi_read(h, REG_DSI_ACTIVE_V), dsi_read(h, REG_DSI_TOTAL),
++		dsi_read(h, REG_DSI_ACTIVE_HSYNC), dsi_read(h, REG_DSI_ACTIVE_VSYNC_HPOS), dsi_read(h, REG_DSI_ACTIVE_VSYNC_VPOS),
++		dsi_read(h, REG_DSI_STATUS0), dsi_read(h, REG_DSI_FIFO_STATUS), dsi_read(h, REG_DSI_INTR_CTRL), dsi_read(h, REG_DSI_CLK_STATUS),
++		dsi_read(h, REG_DSI_LANE_STATUS), dsi_read(h, REG_DSI_LANE_CTRL), dsi_read(h, REG_DSI_LANE_SWAP_CTRL),
++		dsi_read(h, REG_DSI_ACK_ERR_STATUS), dsi_read(h, REG_DSI_TIMEOUT_STATUS), dsi_read(h, REG_DSI_DLN0_PHY_ERR), h->pixel_clk_rate, h->byte_clk_rate);
++}
++
+ int msm_dsi_host_enable(struct mipi_dsi_host *host)
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+@@ -2444,6 +2633,7 @@ int msm_dsi_host_enable(struct mipi_dsi_host *host)
+ 	 * }
+ 	 */
+ 	msm_host->enabled = true;
++	msm_dsi_host_tbx06_snapshot(host, "host_enable");
+ 	return 0;
+ }
+ 
+@@ -2484,8 +2674,9 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+-	int ret = 0;
++	int ret = 0, cleanup_ret;
+ 
++	msm_host->tbx_phy = phy;
+ 	mutex_lock(&msm_host->dev_mutex);
+ 	if (msm_host->power_on) {
+ 		DBG("dsi host already on");
+@@ -2503,17 +2694,31 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 	if (ret) {
+ 		pr_err("%s:Failed to enable vregs.ret=%d\n",
+ 			__func__, ret);
+-		goto unlock_ret;
++		goto fail_disable_sfpb;
++	}
++
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	pr_info("TBX505X_TRACE: dsi%d stage=power_pm ret=%d ns=%llu\n",
++		msm_host->id, ret, (unsigned long long)ktime_get_ns());
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		goto fail_disable_reg;
+ 	}
+ 
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
+ 	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	if (!ret)
++	pr_info("TBX505X_TRACE: dsi%d stage=power_rate ret=%d req_pixel=%lu got_pixel=%lu req_byte=%lu got_byte=%lu ns=%llu\n",
++		msm_host->id, ret, msm_host->pixel_clk_rate,
++		clk_get_rate(msm_host->pixel_clk), msm_host->byte_clk_rate,
++		clk_get_rate(msm_host->byte_clk), (unsigned long long)ktime_get_ns());
++	if (!ret) {
+ 		ret = cfg_hnd->ops->link_clk_enable(msm_host);
++		pr_info("TBX505X_TRACE: dsi%d stage=power_enable ret=%d ns=%llu\n",
++			msm_host->id, ret, (unsigned long long)ktime_get_ns());
++	}
+ 	if (ret) {
+ 		pr_err("%s: failed to enable link clocks. ret=%d\n",
+ 		       __func__, ret);
+-		goto fail_disable_reg;
++		goto fail_opp_vote;
+ 	}
+ 
+ 	ret = pinctrl_pm_select_default_state(&msm_host->pdev->dev);
+@@ -2534,10 +2739,21 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 
+ fail_disable_clk:
+ 	cfg_hnd->ops->link_clk_disable(msm_host);
++	goto fail_runtime_put;
++fail_opp_vote:
++	if (cfg_hnd->major == MSM_DSI_VER_MAJOR_6G) {
++		cleanup_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++		if (cleanup_ret)
++			pr_warn("%s: failed to drop OPP vote, %d\n",
++				__func__, cleanup_ret);
++	}
++fail_runtime_put:
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ fail_disable_reg:
+ 	regulator_bulk_disable(msm_host->cfg_hnd->cfg->num_regulators,
+ 			       msm_host->supplies);
++fail_disable_sfpb:
++	msm_dsi_sfpb_config(msm_host, false);
+ unlock_ret:
+ 	mutex_unlock(&msm_host->dev_mutex);
+ 	return ret;
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+index c59375aaa..ecbba759b 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <linux/clk-provider.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_clock.h>
+ #include <linux/pm_runtime.h>
+@@ -514,6 +515,10 @@ int msm_dsi_cphy_timing_calc_v4(struct msm_dsi_dphy_timing *timing,
+ }
+ 
+ static const struct of_device_id dsi_phy_dt_match[] = {
++#ifdef CONFIG_DRM_MSM_DSI_12NM_PHY
++	{ .compatible = "qcom,dsi-phy-12nm",
++	  .data = &dsi_phy_12nm_cfgs },
++#endif
+ #ifdef CONFIG_DRM_MSM_DSI_28NM_PHY
+ 	{ .compatible = "qcom,dsi-phy-28nm-hpm",
+ 	  .data = &dsi_phy_28nm_hpm_cfgs },
+@@ -752,6 +757,11 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
+ 	}
+ 
+ 	ret = regulator_bulk_enable(phy->cfg->num_regulators, phy->supplies);
++	if (of_device_is_compatible(dev->of_node, "qcom,dsi-phy-12nm"))
++		dev_info(dev, "TBX505X_TRACE: phy%d stage=vcca_enable ret=%d enabled=%d voltage_uv=%d\n",
++			 phy->id, ret,
++			 ret ? -1 : regulator_is_enabled(phy->supplies[0].consumer),
++			 ret ? -1 : regulator_get_voltage(phy->supplies[0].consumer));
+ 	if (ret) {
+ 		DRM_DEV_ERROR(dev, "%s: regulator enable failed, %d\n",
+ 			__func__, ret);
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+index c01784ca3..1a71531c1 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+@@ -46,6 +46,7 @@ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8226_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8937_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8960_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_20nm_cfgs;
++extern const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_6150_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_660_cfgs;
+@@ -123,6 +124,10 @@ struct msm_dsi_phy {
+ 	bool state_saved;
+ };
+ 
++/* Temporary Probe-04 observation; no clock/PHY behavior changes. */
++void msm_dsi_tbx04_pll_trace(struct msm_dsi_phy *phy, const char *stage,
++			   unsigned long requested, unsigned long quantized);
++
+ /*
+  * PHY internal functions
+  */
+diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
+index 87a91148a..11064d48d 100644
+--- a/drivers/gpu/drm/msm/msm_atomic.c
++++ b/drivers/gpu/drm/msm/msm_atomic.c
+@@ -6,11 +6,49 @@
+ 
+ #include <drm/drm_atomic_uapi.h>
+ #include <drm/drm_vblank.h>
++#include <drm/drm_framebuffer.h>
++#include <drm/drm_connector.h>
+ 
+ #include "msm_atomic_trace.h"
+ #include "msm_drv.h"
+ #include "msm_gem.h"
+ #include "msm_kms.h"
++#include "tbx_probe06.h"
++
++static void tbx06_atomic_state(struct drm_atomic_state *state, const char *where)
++{
++	static atomic_t shots = ATOMIC_INIT(0);
++	struct drm_crtc *crtc;
++	struct drm_crtc_state *oldc, *newc;
++	struct drm_plane *plane;
++	struct drm_plane_state *oldp, *newp;
++	struct drm_connector *conn;
++	struct drm_connector_state *oldn, *newn;
++	int i;
++
++	if (!tbx06_take(&shots, 4))
++		return;
++	for_each_oldnew_crtc_in_state(state, crtc, oldc, newc, i) {
++		struct drm_display_mode *m = &newc->mode, *a = &newc->adjusted_mode;
++		TBX06_LOG("stage=atomic where=%s crtc=%u old_active=%d active=%d enable=%d changed=%d mode=%d,%d,%d,%d,%d,%d,%d,%d,%d flags=%x adjusted=%d,%d,%d,%d,%d,%d,%d,%d,%d aflags=%x refresh=%d",
++			where, crtc->base.id, oldc->active, newc->active, newc->enable, newc->mode_changed,
++			m->hdisplay, m->hsync_start, m->hsync_end, m->htotal, m->vdisplay, m->vsync_start, m->vsync_end, m->vtotal, m->clock, m->flags,
++			a->hdisplay, a->hsync_start, a->hsync_end, a->htotal, a->vdisplay, a->vsync_start, a->vsync_end, a->vtotal, a->clock, a->flags, drm_mode_vrefresh(a));
++	}
++	for_each_oldnew_connector_in_state(state, conn, oldn, newn, i)
++		TBX06_LOG("stage=connector where=%s conn=%u status=%d crtc=%u encoder=%u", where, conn->base.id, conn->status,
++			newn->crtc ? newn->crtc->base.id : 0, newn->best_encoder ? newn->best_encoder->base.id : 0);
++	for_each_oldnew_plane_in_state(state, plane, oldp, newp, i) {
++		struct drm_framebuffer *fb = newp->fb;
++		if (!fb)
++			continue;
++		TBX06_LOG("stage=plane where=%s plane=%u crtc=%u visible=%d fb=%u dim=%ux%u fmt=%p4cc mod=%llx pitch=%u offset=%u src=%u,%u,%u,%u dst=%d,%d,%u,%u zpos=%u alpha=%u bo=%px",
++			where, plane->base.id, newp->crtc ? newp->crtc->base.id : 0, newp->visible, fb->base.id,
++			fb->width, fb->height, &fb->format->format, (unsigned long long)fb->modifier, fb->pitches[0], fb->offsets[0],
++			newp->src_x, newp->src_y, newp->src_w, newp->src_h, newp->crtc_x, newp->crtc_y, newp->crtc_w, newp->crtc_h,
++			newp->normalized_zpos, newp->alpha, msm_framebuffer_bo(fb, 0));
++	}
++}
+ 
+ /*
+  * Helpers to control vblanks while we flush.. basically just to ensure
+@@ -220,6 +258,7 @@ void msm_atomic_commit_tail(struct drm_atomic_state *state)
+ 	bool async = can_do_async(state, &async_crtc);
+ 
+ 	trace_msm_atomic_commit_tail_start(async, crtc_mask);
++	tbx06_atomic_state(state, "tail_entry");
+ 
+ 	kms->funcs->enable_commit(kms);
+ 
+@@ -247,6 +286,7 @@ void msm_atomic_commit_tail(struct drm_atomic_state *state)
+ 	drm_atomic_helper_commit_modeset_disables(dev, state);
+ 	drm_atomic_helper_commit_planes(dev, state, 0);
+ 	drm_atomic_helper_commit_modeset_enables(dev, state);
++	tbx06_atomic_state(state, "modeset_enables_done");
+ 
+ 	if (async) {
+ 		struct msm_pending_timer *timer =
+diff --git a/drivers/gpu/drm/msm/msm_fbdev.c b/drivers/gpu/drm/msm/msm_fbdev.c
+index fd19995b1..c630c9a3d 100644
+--- a/drivers/gpu/drm/msm/msm_fbdev.c
++++ b/drivers/gpu/drm/msm/msm_fbdev.c
+@@ -16,6 +16,7 @@
+ #include "msm_drv.h"
+ #include "msm_gem.h"
+ #include "msm_kms.h"
++#include "tbx_probe06.h"
+ 
+ static bool fbdev = true;
+ MODULE_PARM_DESC(fbdev, "Enable fbdev compat layer");
+@@ -29,6 +30,32 @@ FB_GEN_DEFAULT_DEFERRED_SYSMEM_OPS(msm_fbdev,
+ 				   drm_fb_helper_damage_range,
+ 				   drm_fb_helper_damage_area)
+ 
++static void msm_fbdev_tbx06_imageblit(struct fb_info *info, const struct fb_image *image)
++{
++	static atomic_t shots = ATOMIC_INIT(0);
++	struct drm_fb_helper *helper = info->par;
++	bool trace = tbx06_take(&shots, 2);
++	u8 before[8] = {0}, after[8] = {0};
++	u64 offset = (u64)image->dy * info->fix.line_length + (u64)image->dx * info->var.bits_per_pixel / 8;
++	bool sample = trace && info->screen_buffer && info->var.bits_per_pixel % 8 == 0 &&
++		image->dx < info->var.xres && image->dy < info->var.yres &&
++		offset < info->screen_size && info->screen_size - offset >= sizeof(before);
++
++	if (sample)
++		memcpy(before, info->screen_buffer + offset, sizeof(before));
++	if (trace)
++		TBX06_LOG("stage=imageblit_before info=%px fb=%u bo=%px cpu_map=%px flags=%x dim=%ux%u bpp=%u pitch=%u size=%lu dst=%u,%u,%u,%u depth=%u fg=%x bg=%x sample=%d offset=%llu bytes=%8phN",
++			info, helper->fb->base.id, msm_framebuffer_bo(helper->fb, 0), info->screen_buffer, info->flags,
++			info->var.xres, info->var.yres, info->var.bits_per_pixel, info->fix.line_length, info->screen_size,
++			image->dx, image->dy, image->width, image->height, image->depth, image->fg_color, image->bg_color, sample, offset, before);
++	/* Exactly the original generated rendering + damage callback. */
++	msm_fbdev_defio_imageblit(info, image);
++	if (sample)
++		memcpy(after, info->screen_buffer + offset, sizeof(after));
++	if (trace)
++		TBX06_LOG("stage=imageblit_after fb=%u sample=%d offset=%llu bytes=%8phN", helper->fb->base.id, sample, offset, after);
++}
++
+ static int msm_fbdev_mmap(struct fb_info *info, struct vm_area_struct *vma)
+ {
+ 	struct drm_fb_helper *helper = (struct drm_fb_helper *)info->par;
+@@ -58,7 +85,9 @@ static const struct fb_ops msm_fb_ops = {
+ 	.owner = THIS_MODULE,
+ 	__FB_DEFAULT_DEFERRED_OPS_RDWR(msm_fbdev),
+ 	DRM_FB_HELPER_DEFAULT_OPS,
+-	__FB_DEFAULT_DEFERRED_OPS_DRAW(msm_fbdev),
++	.fb_fillrect = msm_fbdev_defio_fillrect,
++	.fb_copyarea = msm_fbdev_defio_copyarea,
++	.fb_imageblit = msm_fbdev_tbx06_imageblit,
+ 	.fb_mmap = msm_fbdev_mmap,
+ 	.fb_destroy = msm_fbdev_fb_destroy,
+ };
+@@ -143,6 +172,12 @@ int msm_fbdev_driver_fbdev_probe(struct drm_fb_helper *helper,
+ 	fbi->screen_size = bo->size;
+ 	fbi->fix.smem_start = paddr;
+ 	fbi->fix.smem_len = bo->size;
++	{
++	static atomic_t shots = ATOMIC_INIT(0);
++	if (tbx06_take(&shots, 2))
++		TBX06_LOG("stage=fbdev_alloc fb=%u bo=%px bo_flags=%x size=%zu cpu_map=%px iova=%llx dim=%ux%u fmt=%p4cc pitch=%u bpp=%u fbflags=%x", fb->base.id, bo, to_msm_bo(bo)->flags,
++			bo->size, fbi->screen_buffer, (unsigned long long)paddr, fb->width, fb->height, &fb->format->format, fb->pitches[0], fbi->var.bits_per_pixel, fbi->flags);
++	}
+ 
+ 	DBG("par=%p, %dx%d", fbi->par, fbi->var.xres, fbi->var.yres);
+ 	DBG("allocated %dx%d fb", fb->width, fb->height);
+diff --git a/drivers/gpu/drm/msm/msm_mdss.c b/drivers/gpu/drm/msm/msm_mdss.c
+index 90c3fa068..ae395a13f 100644
+--- a/drivers/gpu/drm/msm/msm_mdss.c
++++ b/drivers/gpu/drm/msm/msm_mdss.c
+@@ -19,6 +19,7 @@
+ #include <linux/soc/qcom/ubwc.h>
+ 
+ #include "msm_kms.h"
++#include "tbx_probe06.h"
+ 
+ #include <generated/mdss.xml.h>
+ 
+@@ -82,6 +83,11 @@ static void msm_mdss_irq(struct irq_desc *desc)
+ 	chained_irq_enter(chip, desc);
+ 
+ 	interrupts = readl_relaxed(msm_mdss->mmio + REG_MDSS_HW_INTR_STATUS);
++	if (interrupts & BIT(0)) {
++		static atomic_t shots = ATOMIC_INIT(0);
++		if (tbx06_take(&shots, 3))
++			TBX06_LOG("stage=mdss_display_irq parent_raw=%x child0=1", interrupts);
++	}
+ 
+ 	while (interrupts) {
+ 		irq_hw_number_t hwirq = fls(interrupts) - 1;
+diff --git a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+index 5a78cc1de..fd322b8e4 100644
+--- a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
++++ b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+@@ -29,6 +29,7 @@ struct inx_ili9881c_800p {
+ 	struct drm_panel panel;
+ 	struct mipi_dsi_device *dsi;
+ 	struct gpio_desc *reset_gpio;
++	enum drm_panel_orientation orientation;
+ 	bool prepared;
+ };
+ 
+@@ -365,10 +366,19 @@ static int inx_ili9881c_800p_get_modes(struct drm_panel *panel,
+ 	return 1;
+ }
+ 
++static enum drm_panel_orientation
++inx_ili9881c_800p_get_orientation(struct drm_panel *panel)
++{
++	struct inx_ili9881c_800p *ctx = to_inx_ili9881c_800p(panel);
++
++	return ctx->orientation;
++}
++
+ static const struct drm_panel_funcs inx_ili9881c_800p_panel_funcs = {
+ 	.prepare = inx_ili9881c_800p_prepare,
+ 	.unprepare = inx_ili9881c_800p_unprepare,
+ 	.get_modes = inx_ili9881c_800p_get_modes,
++	.get_orientation = inx_ili9881c_800p_get_orientation,
+ };
+ 
+ static int inx_ili9881c_800p_bl_update_status(struct backlight_device *bl)
+@@ -444,6 +454,10 @@ static int inx_ili9881c_800p_probe(struct mipi_dsi_device *dsi)
+ 	ctx->dsi = dsi;
+ 	mipi_dsi_set_drvdata(dsi, ctx);
+ 
++	ret = of_drm_get_panel_orientation(dev->of_node, &ctx->orientation);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "Failed to get orientation\n");
++
+ 	dsi->lanes = 4;
+ 	dsi->format = MIPI_DSI_FMT_RGB888;
+ 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
+diff --git a/drivers/soc/qcom/ubwc_config.c b/drivers/soc/qcom/ubwc_config.c
+index a7dcf298f..dff35ce80 100644
+--- a/drivers/soc/qcom/ubwc_config.c
++++ b/drivers/soc/qcom/ubwc_config.c
+@@ -250,6 +250,7 @@ static const struct of_device_id qcom_ubwc_configs[] __maybe_unused = {
+ 	{ .compatible = "qcom,msm8226", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8916", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8917", .data = &no_ubwc_data },
++	{ .compatible = "qcom,sdm429", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8937", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8940", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8929", .data = &no_ubwc_data },

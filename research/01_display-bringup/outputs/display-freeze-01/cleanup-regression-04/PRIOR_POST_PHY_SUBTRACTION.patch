@@ -1,0 +1,19 @@
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+@@ -620,16 +620,6 @@
+ 	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE3);
+ 	writel(0x00, base + HSTX_DATAREV_CTRL_CLKLANE);
+ 	wmb();
+-	dev_info(&phy->pdev->dev,
+-		 "TBX505X_TRACE: phy%d stage=analog_on stat0=%#x ctrl0=%#x sysctrl=%#x\n",
+-		 phy->id, readl(base + DSIPHY_STAT0),
+-		 readl(base + DSIPHY_CTRL0), readl(base + DSIPHY_SYS_CTRL));
+-
+-	dev_info(&phy->pdev->dev,
+-		 "TBX505X_TRACE: probe=12 phy%d stage=stock_timing_pre_video hs0=%#x trail=%#x req=%#x expected=0x85/0x49/0x07\n",
+-		 phy->id, readl(base + HSTX_DATALANE_HS0STATE_TIM_CTRL),
+-		 readl(base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL),
+-		 readl(base + HSTX_DATALANE_REQSTATE_TIM_CTRL));
+ 
+ 	return 0;
+ }

@@ -1,0 +1,16 @@
+FAIL: package Stage A installed marker absent
+FAIL: stock DTB backup absent
+FAIL: stock backup hash metadata absent
+FAIL: flat /boot fdtdir layout differs from audited layout
+FAIL: live lenovo,tbx505x compatible absent
+FAIL: live qcom,sdm429 compatible absent
+WARN: live model not readable
+FAIL: kernel release changed
+FAIL: saved boot kernel hash absent
+FAIL: reviewed DTB not at active flat path
+FAIL: package msm blacklist absent or modified
+WARN: card0 simpledrm driver not proven by sysfs
+FAIL: expected live MDSS/DSI0/panel/12nm PHY/simplefb nodes absent
+WARN: boot ID evidence missing
+STAGE_A_FAIL
+FAIL: Stage A not proven; Stage B forbidden

@@ -1,0 +1,108 @@
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -2160,6 +2160,7 @@
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
++	int ret;
+ 
+ 	/* TODO: make sure dsi_cmd_mdp is idle.
+ 	 * Since DSI6G v1.2.0, we can set DSI_TRIG_CTRL.BLOCK_DMA_WITHIN_FRAME
+@@ -2171,9 +2172,23 @@
+ 	 * mdss interrupt is generated in mdp core clock domain
+ 	 * mdp clock need to be enabled to receive dsi interrupt
+ 	 */
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
+-	cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	cfg_hnd->ops->link_clk_enable(msm_host);
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		return ret;
++	}
++
++	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
++	if (ret) {
++		pr_err("%s: link clock rate failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
++
++	ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	if (ret) {
++		pr_err("%s: link clock enable failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
+ 
+ 	/* TODO: vote for bus bandwidth */
+ 
+@@ -2188,6 +2203,10 @@
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_DMA_DONE, 1);
+ 
+ 	return 0;
++
++fail_runtime_put:
++	pm_runtime_put(&msm_host->pdev->dev);
++	return ret;
+ }
+ 
+ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+@@ -2484,7 +2503,7 @@
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+-	int ret = 0;
++	int ret = 0, cleanup_ret;
+ 
+ 	mutex_lock(&msm_host->dev_mutex);
+ 	if (msm_host->power_on) {
+@@ -2503,17 +2522,22 @@
+ 	if (ret) {
+ 		pr_err("%s:Failed to enable vregs.ret=%d\n",
+ 			__func__, ret);
+-		goto unlock_ret;
+-	}
+-
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
++		goto fail_disable_sfpb;
++	}
++
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		goto fail_disable_reg;
++	}
++
+ 	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
+ 	if (!ret)
+ 		ret = cfg_hnd->ops->link_clk_enable(msm_host);
+ 	if (ret) {
+ 		pr_err("%s: failed to enable link clocks. ret=%d\n",
+ 		       __func__, ret);
+-		goto fail_disable_reg;
++		goto fail_opp_vote;
+ 	}
+ 
+ 	ret = pinctrl_pm_select_default_state(&msm_host->pdev->dev);
+@@ -2534,10 +2558,21 @@
+ 
+ fail_disable_clk:
+ 	cfg_hnd->ops->link_clk_disable(msm_host);
++	goto fail_runtime_put;
++fail_opp_vote:
++	if (cfg_hnd->major == MSM_DSI_VER_MAJOR_6G) {
++		cleanup_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++		if (cleanup_ret)
++			pr_warn("%s: failed to drop OPP vote, %d\n",
++				__func__, cleanup_ret);
++	}
++fail_runtime_put:
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ fail_disable_reg:
+ 	regulator_bulk_disable(msm_host->cfg_hnd->cfg->num_regulators,
+ 			       msm_host->supplies);
++fail_disable_sfpb:
++	msm_dsi_sfpb_config(msm_host, false);
+ unlock_ret:
+ 	mutex_unlock(&msm_host->dev_mutex);
+ 	return ret;

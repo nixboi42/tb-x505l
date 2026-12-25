@@ -1,0 +1,1 @@
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts

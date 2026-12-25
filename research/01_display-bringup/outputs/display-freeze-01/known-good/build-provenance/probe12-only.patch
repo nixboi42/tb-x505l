@@ -1,0 +1,37 @@
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+@@ -595,7 +595,7 @@
+ 	(void)clk_req;
+ 
+ 	/* Stock TB-X505X INX ILI9881C 12nm timing bytes:
+-	 * [1b 0b 0c 07 50 90 70 0b]
++	 * [1b 0b 0c 07 05 09 07 0b]
+ 	 */
+ 	writel(BIT(0), base + DSIPHY_CTRL0);
+ 
+@@ -604,9 +604,9 @@
+ 	writel(0x0c | BIT(6), base + HSTX_CLKLANE_CLKPOSTSTATE_TIM_CTRL);
+ 	writel(0x07, base + HSTX_CLKLANE_REQSTATE_TIM_CTRL);
+ 
+-	writel(0x50 | BIT(7), base + HSTX_DATALANE_HS0STATE_TIM_CTRL);
+-	writel(0x90 | BIT(6), base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL);
+-	writel(0x70, base + HSTX_DATALANE_REQSTATE_TIM_CTRL);
++	writel(0x05 | BIT(7), base + HSTX_DATALANE_HS0STATE_TIM_CTRL);
++	writel(0x09 | BIT(6), base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL);
++	writel(0x07, base + HSTX_DATALANE_REQSTATE_TIM_CTRL);
+ 	writel(0x0b | BIT(6) | BIT(7),
+ 	       base + HSTX_DATALANE_EXITSTATE_TIM_CTRL);
+ 
+@@ -624,6 +624,12 @@
+ 		 "TBX505X_TRACE: phy%d stage=analog_on stat0=%#x ctrl0=%#x sysctrl=%#x\n",
+ 		 phy->id, readl(base + DSIPHY_STAT0),
+ 		 readl(base + DSIPHY_CTRL0), readl(base + DSIPHY_SYS_CTRL));
++
++	dev_info(&phy->pdev->dev,
++		 "TBX505X_TRACE: probe=12 phy%d stage=stock_timing_pre_video hs0=%#x trail=%#x req=%#x expected=0x85/0x49/0x07\n",
++		 phy->id, readl(base + HSTX_DATALANE_HS0STATE_TIM_CTRL),
++		 readl(base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL),
++		 readl(base + HSTX_DATALANE_REQSTATE_TIM_CTRL));
+ 
+ 	return 0;
+ }

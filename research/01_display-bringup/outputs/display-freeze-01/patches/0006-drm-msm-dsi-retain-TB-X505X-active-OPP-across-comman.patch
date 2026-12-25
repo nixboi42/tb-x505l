@@ -1,0 +1,71 @@
+From 5df0eb7858c4afbffad0c00b0735eb75c42ea22b Mon Sep 17 00:00:00 2001
+From: DisplayFreeze <display-freeze@localhost>
+Date: Sun, 4 Oct 2026 23:17:34 +0300
+Subject: [PATCH 6/6] drm/msm/dsi: retain TB-X505X active OPP across command
+ transfers
+
+On powered TB-X505X host0 with the 6G callback, an inter-command zero-rate
+OPP vote causes the next byte-rate operation to retune the shared PLL,
+leave pixel RCG UPDATE stuck and time out the second command DMA.
+Retain only that inter-transfer OPP vote. Keep original branch disables
+and runtime-PM puts. Public disable and ordinary host power-off still
+drop the vote. Other boards, hosts and callbacks are unchanged.
+Evidence: Probe-05 CLOCK_CAUSAL_CONFIRMED and subsequent Probe-12 success.
+---
+ drivers/gpu/drm/msm/dsi/dsi_host.c | 26 ++++++++++++++++++++++----
+ 1 file changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index e5015c2b9..5131ced20 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -546,16 +546,24 @@ int dsi_link_clk_enable_v2(struct msm_dsi_host *msm_host)
+ 	return ret;
+ }
+ 
+-void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++static void dsi_link_clk_disable_6g_internal(struct msm_dsi_host *msm_host,
++					  bool retain_opp)
+ {
+-	/* Drop the performance state vote */
+-	dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++	/* Only inter-command cleanup on the affected active host retains it. */
++	if (!retain_opp)
++		dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
+ 	clk_disable_unprepare(msm_host->esc_clk);
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+ 	clk_disable_unprepare(msm_host->byte_intf_clk);
+ 	clk_disable_unprepare(msm_host->byte_clk);
+ }
+ 
++void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++{
++	/* Normal shutdown must remove the performance-state vote. */
++	dsi_link_clk_disable_6g_internal(msm_host, false);
++}
++
+ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
+ {
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+@@ -2223,7 +2231,17 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+ 
+ 	/* TODO: unvote for bus bandwidth */
+ 
+-	cfg_hnd->ops->link_clk_disable(msm_host);
++	/* A zero-rate vote here makes the next byte-rate operation retune the
++	 * shared PLL and strand the pixel RCG UPDATE on TB-X505X host0.
++	 * Keep the active host's OPP, but still release the command's clocks
++	 * and runtime-PM reference. Power-off uses the public disable above.
++	 */
++	if (msm_host->power_on && msm_host->id == 0 &&
++	    of_machine_is_compatible("lenovo,tbx505x") &&
++	    cfg_hnd->ops->link_clk_disable == dsi_link_clk_disable_6g)
++		dsi_link_clk_disable_6g_internal(msm_host, true);
++	else
++		cfg_hnd->ops->link_clk_disable(msm_host);
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ }
+ 
+-- 
+2.30.2
+

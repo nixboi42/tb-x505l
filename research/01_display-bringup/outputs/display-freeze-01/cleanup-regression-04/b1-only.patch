@@ -1,0 +1,116 @@
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -213,21 +213,6 @@
+ static void tbx_dsi_trace_regs(struct msm_dsi_host *msm_host, const char *stage)
+ {
+ 	tbx04_snapshot(msm_host, stage, 0);
+-	pr_info("TBX505X_TRACE: dsi%d seq=%u stage=%s ns=%llu ctrl=%#x status0=%#x clk_status=%#x intr=%#x dma_ctrl=%#x dma_base=%#x dma_len=%#x trig=%#x fifo=%#x ack=%#x timeout=%#x phyerr=%#x\n",
+-		msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), stage,
+-		(unsigned long long)ktime_get_ns(),
+-		dsi_read(msm_host, REG_DSI_CTRL),
+-		dsi_read(msm_host, REG_DSI_STATUS0),
+-		dsi_read(msm_host, REG_DSI_CLK_STATUS),
+-		dsi_read(msm_host, REG_DSI_INTR_CTRL),
+-		dsi_read(msm_host, REG_DSI_CMD_DMA_CTRL),
+-		dsi_read(msm_host, REG_DSI_DMA_BASE),
+-		dsi_read(msm_host, REG_DSI_DMA_LEN),
+-		dsi_read(msm_host, REG_DSI_TRIG_DMA),
+-		dsi_read(msm_host, REG_DSI_FIFO_STATUS),
+-		dsi_read(msm_host, REG_DSI_ACK_ERR_STATUS),
+-		dsi_read(msm_host, REG_DSI_TIMEOUT_STATUS),
+-		dsi_read(msm_host, REG_DSI_DLN0_PHY_ERR));
+ }
+ 
+ static const struct msm_dsi_cfg_handler *
+@@ -1622,25 +1607,7 @@
+ 		return -EINVAL;
+ 	}
+ 
+-	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet type=%#x tx_len=%zu dma_len=%d flags=%#x bytes=%*ph ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
+-			msg->tx_len, len, msg->flags,
+-			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
+-			(unsigned long long)ktime_get_ns());
+ 	ret = dsi_cmd_dma_tx(msm_host, len);
+-	if (READ_ONCE(msm_host->tbx_trace_seq) <= 256 || ret < len)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_result type=%#x tx_len=%zu dma_len=%d dma_ret=%d success=%u bytes=%*ph ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
+-			msg->tx_len, len, ret, ret >= len,
+-			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
+-			(unsigned long long)ktime_get_ns());
+-	if (ret == -ETIMEDOUT)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_timeout type=%#x tx_len=%zu dma_len=%d flags=%#x bytes=%*ph ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
+-			msg->tx_len, len, msg->flags,
+-			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
+-			(unsigned long long)ktime_get_ns());
+ 	if (ret < 0) {
+ 		pr_err("%s: cmd dma tx failed, type=0x%x, data0=0x%x, len=%d, ret=%d\n",
+ 			__func__, msg->type, (*(u8 *)(msg->tx_buf)), len, ret);
+@@ -1800,14 +1767,6 @@
+ 	if (isr & DSI_IRQ_CMD_DMA_DONE)
+ 		complete(&msm_host->dma_comp);
+ 
+-	if (READ_ONCE(msm_host->tbx_trace_seq) &&
+-	    (READ_ONCE(msm_host->tbx_trace_seq) <= 3 ||
+-	     (isr & (DSI_IRQ_CMD_DMA_DONE | DSI_IRQ_ERROR))))
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=irq raw=%#x dma_done=%u dma_mask=%u ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), isr,
+-			!!(isr & DSI_IRQ_CMD_DMA_DONE),
+-			!!(isr & DSI_IRQ_MASK_CMD_DMA_DONE),
+-			(unsigned long long)tbx_irq_ns);
+ 
+ 	tbx04_irq(msm_host, tbx_irq_seq, isr, tbx_irq_ns);
+ 	return IRQ_HANDLED;
+@@ -1882,12 +1841,6 @@
+ 	mutex_lock(&msm_host->cmd_mutex);
+ 	WRITE_ONCE(msm_host->tbx_trace_seq, msm_host->tbx_trace_seq + 1);
+ 	tbx04_begin(msm_host);
+-	if (msg->tx_buf && msg->tx_len)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer type=%#x tx_len=%zu flags=%#x bytes=%*ph ns=%llu\n",
+-			msm_host->id, msm_host->tbx_trace_seq, msg->type,
+-			msg->tx_len, msg->flags,
+-			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
+-			(unsigned long long)ktime_get_ns());
+ 	ret = msm_dsi_manager_cmd_xfer(msm_host->id, msg);
+ 	tbx04_end(msm_host, ret);
+ 	mutex_unlock(&msm_host->cmd_mutex);
+@@ -2294,10 +2247,6 @@
+ 	 */
+ 	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
+ 	tbx04_snapshot(msm_host, "prepare_pm", ret);
+-	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret < 0)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_pm ret=%d ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
+-			(unsigned long long)ktime_get_ns());
+ 	if (ret < 0) {
+ 		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
+ 		return ret;
+@@ -2305,13 +2254,6 @@
+ 
+ 	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
+ 	tbx04_snapshot(msm_host, "prepare_rate", ret);
+-	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_rate ret=%d req_pixel=%lu got_pixel=%lu req_byte=%lu got_byte=%lu parent=%lu ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
+-			msm_host->pixel_clk_rate, clk_get_rate(msm_host->pixel_clk),
+-			msm_host->byte_clk_rate, clk_get_rate(msm_host->byte_clk),
+-			clk_get_rate(clk_get_parent(msm_host->pixel_clk)),
+-			(unsigned long long)ktime_get_ns());
+ 	if (ret) {
+ 		pr_err("%s: link clock rate failed, %d\n", __func__, ret);
+ 		goto fail_runtime_put;
+@@ -2319,12 +2261,6 @@
+ 
+ 	ret = cfg_hnd->ops->link_clk_enable(msm_host);
+ 	tbx04_snapshot(msm_host, "prepare_enable", ret);
+-	if (READ_ONCE(msm_host->tbx_trace_seq) <= 3 || ret)
+-		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=xfer_enable ret=%d esc_on=%d byte_on=%d pixel_on=%d ns=%llu\n",
+-			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), ret,
+-			__clk_is_enabled(msm_host->esc_clk), __clk_is_enabled(msm_host->byte_clk),
+-			__clk_is_enabled(msm_host->pixel_clk),
+-			(unsigned long long)ktime_get_ns());
+ 	if (ret) {
+ 		pr_err("%s: link clock enable failed, %d\n", __func__, ret);
+ 		goto fail_runtime_put;

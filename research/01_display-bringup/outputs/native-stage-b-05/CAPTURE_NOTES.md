@@ -1,0 +1,13 @@
+# Capture notes and limitations
+
+Fresh boot<UUID> revalidated before deployment and guarded throughout. No agent reboot. One MSM insertion, UBWC/panel rc0; no retries/unloads/fixes.
+
+Continuous journalctl -kf streamed directly off-tablet before support/companion/MSM insertion; marker arrival was confirmed locally. All new scanout records include embedded monotonic ns. Native object identities/mode/FB/plane state streamed at commit through instrumentation. The immediate post-insmod debugfs snapshot still showed simpledrm: insmod returned before asynchronous native initialization completed. The later final debugfs snapshot confirms the full native DRM object state. Read-only final evidence archived on tablet and verified off-tablet SHA256 38fa1bc8c3bfcba1dbd04d9d3897374db0b44982b9fe23a6650ee3fef825bdf1.
+
+The final kernel ring/dmesg contains764 trace lines, versus828 preserved by the continuous stream. Early allocation/source-pipe/mixer/tail-entry records are no longer in the later dmesg window but ARE retained off-tablet. Therefore kernel-live.log and metrics-reviewed.json are authoritative for complete-run counts and decisive early snapshots. Initial extraction metrics.json counts only the later dmesg and used an unmatched historical command-end regex; its command_ends=0 is an extraction limitation, not a hardware result. It is retained as a processing receipt, superseded by metrics-reviewed.json. DECISIVE_TRACE_LINES_LIVE.txt contains the complete early-state selection. Do not use kernel-prefix/receive timestamps interchangeably with embedded event ns; the latter are used for ordering.
+
+No imageblit_before/after record appeared in either continuous or preserved dmesg. Thus CPU glyph rendering/content was not observed, despite a valid allocated CPU map and fbcon-owned FB. Do not equate no callback trace with a proven black/bad buffer. No framebuffer-content test or synthetic rendering was added.
+
+Health stream completed60 samples normally; host logging connection was intentionally closed after evidence preservation. This is not SSH loss or tablet failure. No panic/Oops/terminal system-fault evidence was captured. Battery sysfs fields were unavailable in this stream; thermal readings are preserved. A GPU devfreq statistics warning is separate from the display path and not assigned causality.
+
+Final baseline file/tree hashes match prior receipts; package identities, exact module metadata, insertion flags/timestamps/RCs, boot ID, DRM/sysfs/interrupts, traces/context and clock/regulator snapshot are preserved. All remaining modules stay loaded for review. No display behavior source change or rebuild occurred after the hardware attempt.

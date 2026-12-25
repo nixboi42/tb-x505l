@@ -1,0 +1,13 @@
+# Minimal charger-local adaptation
+
+Chosen thermal mapping is SAFE_STRONGER_EQUIVALENT. Use one charger-owned mitigation policy with retained level and readiness/inhibit state. Input is a validated typed thermal budget request0..6, from the explicitly integrated producer. Output is the existing local FCC/CHG_DISABLE votes. No display-state enum is exposed because it would imply a donor-equivalent display state that current APIs cannot supply.
+
+Do not register a framebuffer callback with copied numeric macros. Do not use panel-disabling/unpreparing or PM_PREPARE to relax charging. Do not bind to generated INX internals or poll brightness. No framebuffer/DRM/power_supply core edits are required. Existing CHARGE_CONTROL_LIMIT field can carry charger-specific mitigation levels where explicitly wired; the stock Android binary's SYSTEM_TEMP_LEVEL ABI is a separate producer compatibility gap, and its mere binary presence does not make that integration valid. No new global ABI is proposed.
+
+State ownership: per charger, not globals shared with call/display state. Serial mutex for accepted request, vote application and final hardware permission transition. Restriction applies before returning success; return failure and retain inhibit if a vote/write fails. Do not queue a relaxation that races an older restriction. If sleeping work is required by provider context, use a single serialized generation-aware worker, reject stale release generations, and confirm restriction completion before permitting enable. The host proof assumes serialized completion; it does not implement Linux worker synchronization.
+
+Latch rule and recovery tradeoff are in THERMAL_EVENT_MAPPING.md. Starts inhibited, not default levelzero-ready. Independent profile/JEITA validity is retained. Removal first inhibits and stops new permission increases, then unregisters the actual thermal producer, synchronizes work/IRQs, and releases supplies/voters/references. No removal-time state notification can increase FCC or enable charging.
+
+Ceiling portion must integrate init/parse, finite setters, all three raw write APIs, mode/enable/inhibit state and any peer provider. Donor's INT_MAX bypass, ignored callback errors, automatic parallel enable, FV uplift and inherited startup state prevent calling an unwired helper a hard safety ceiling. The design model tests the intended interface only.
+
+No compile-only kernel prototype was created: the user permits one only after BOTH contracts are strongly resolved. USB is not yet SAFELY_BOUNDED, so the condition is unmet. Host executable specification files are under this output bundle only; none were copied to the Phase-B kernel worktree. No six-file production port was resumed.

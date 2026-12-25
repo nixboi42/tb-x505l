@@ -1,0 +1,11 @@
+source: VM pmbootstrap chroot, NOT live tablet
+f1e33bf16e6a35e945ff2bf205817f014208f94598d93600d4c27df8b5ef0637  /home/parallels/.local/var/pmbootstrap/chroot_rootfs_qcom-msm89x7/boot/sdm429-lenovo-tbx505x.dtb
+timeout 1
+default postmarketOS
+menu title boot prev kernel
+
+label postmarketOS
+	kernel /vmlinuz
+	fdtdir /
+	initrd /initramfs
+	append quiet splash plymouth.ignore-serial-consoles plymouth.prefer-fbcon pmos_boot_uuid=<UUID> pmos_root_uuid=<UUID> pmos_rootfsopts=defaults

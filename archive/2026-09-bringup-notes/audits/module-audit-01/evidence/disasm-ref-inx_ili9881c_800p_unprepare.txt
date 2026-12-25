@@ -1,0 +1,51 @@
+
+Disassembly of section .text:
+
+00000000000016ac <inx_ili9881c_800p_unprepare>:
+    16ac:      	nop
+    16b0:      	nop
+    16b4:      	ldrb	w8, [x0, #0x84]
+    16b8:      	cmp	w8, #0x1
+    16bc:      	b.ne	0x1724 <inx_ili9881c_800p_unprepare+0x78>
+    16c0:      	str	x30, [x18], #0x8
+    16c4:      	stp	x29, x30, [sp, #-0x30]!
+    16c8:      	str	x21, [sp, #0x10]
+    16cc:      	stp	x20, x19, [sp, #0x20]
+    16d0:      	mov	x29, sp
+    16d4:      	ldr	x20, [x0, #0x70]
+    16d8:      	mov	x19, x0
+    16dc:      	mov	x0, x20
+    16e0:      	bl	0x16e0 <inx_ili9881c_800p_unprepare+0x34>
+    16e4:      	tbnz	w0, #0x1f, 0x172c <inx_ili9881c_800p_unprepare+0x80>
+    16e8:      	mov	w0, #0x14               // =20
+    16ec:      	bl	0x16ec <inx_ili9881c_800p_unprepare+0x40>
+    16f0:      	mov	x0, x20
+    16f4:      	bl	0x16f4 <inx_ili9881c_800p_unprepare+0x48>
+    16f8:      	tbnz	w0, #0x1f, 0x1738 <inx_ili9881c_800p_unprepare+0x8c>
+    16fc:      	mov	w0, #0x78               // =120
+    1700:      	bl	0x1700 <inx_ili9881c_800p_unprepare+0x54>
+    1704:      	ldr	x0, [x19, #0x78]
+    1708:      	mov	w1, #0x1                // =1
+    170c:      	bl	0x170c <inx_ili9881c_800p_unprepare+0x60>
+    1710:      	strb	wzr, [x19, #0x84]
+    1714:      	ldp	x20, x19, [sp, #0x20]
+    1718:      	ldr	x21, [sp, #0x10]
+    171c:      	ldp	x29, x30, [sp], #0x30
+    1720:      	ldr	x30, [x18, #-0x8]!
+    1724:      	mov	w0, wzr
+    1728:      	ret
+    172c:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1730:      	add	x1, x1, #0x0
+    1734:      	b	0x1740 <inx_ili9881c_800p_unprepare+0x94>
+    1738:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    173c:      	add	x1, x1, #0x0
+    1740:      	mov	w2, w0
+    1744:      	add	x0, x20, #0x8
+    1748:      	mov	w21, w2
+    174c:      	bl	0x174c <inx_ili9881c_800p_unprepare+0xa0>
+    1750:      	adrp	x1, 0x1000 <inx_ili9881c_800p_prepare+0xdec>
+    1754:      	add	x1, x1, #0x0
+    1758:      	add	x0, x20, #0x8
+    175c:      	mov	w2, w21
+    1760:      	bl	0x1760 <inx_ili9881c_800p_unprepare+0xb4>
+    1764:      	b	0x1704 <inx_ili9881c_800p_unprepare+0x58>

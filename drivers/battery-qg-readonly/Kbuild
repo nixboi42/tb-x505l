@@ -1,0 +1,1 @@
+obj-m += tbx505x_qg_ro.o

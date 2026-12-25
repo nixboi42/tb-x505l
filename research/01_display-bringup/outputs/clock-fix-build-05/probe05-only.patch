@@ -1,0 +1,66 @@
+--- probe04/dsi_host.c
++++ probe05/dsi_host.c
+@@ -590,15 +590,20 @@
+ 	return ret;
+ }
+ 
+-void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++static void tbx05_link_clk_disable_6g(struct msm_dsi_host *msm_host,
++				    bool retain_opp)
+ {
+ 	int tbx_drop_ret;
+ 
+-	/* Drop the performance state vote */
++	/* Probe-05 retains only the powered host's inter-transfer OPP vote. */
+ 	if (tbx04_on(msm_host)) tbx04_window = "opp_drop";
+ 	tbx04_snapshot(msm_host, "before_opp_drop", 0);
+-	tbx_drop_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
+-	tbx04_snapshot(msm_host, "after_opp_drop", tbx_drop_ret);
++	if (retain_opp) {
++		tbx04_snapshot(msm_host, "opp_drop_retained", 0);
++	} else {
++		tbx_drop_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++		tbx04_snapshot(msm_host, "after_opp_drop", tbx_drop_ret);
++	}
+ 	clk_disable_unprepare(msm_host->esc_clk);
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+ 	clk_disable_unprepare(msm_host->byte_intf_clk);
+@@ -606,6 +611,11 @@
+ 	tbx04_snapshot(msm_host, "after_clock_release", 0);
+ }
+ 
++void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++{
++	tbx05_link_clk_disable_6g(msm_host, false);
++}
++
+ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
+ {
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+@@ -1616,6 +1626,12 @@
+ 			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
+ 			(unsigned long long)ktime_get_ns());
+ 	ret = dsi_cmd_dma_tx(msm_host, len);
++	if (READ_ONCE(msm_host->tbx_trace_seq) <= 256 || ret < len)
++		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_result type=%#x tx_len=%zu dma_len=%d dma_ret=%d success=%u bytes=%*ph ns=%llu\n",
++			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
++			msg->tx_len, len, ret, ret >= len,
++			(int)min_t(size_t, msg->tx_len, 4), msg->tx_buf,
++			(unsigned long long)ktime_get_ns());
+ 	if (ret == -ETIMEDOUT)
+ 		pr_info("TBX505X_TRACE: dsi%d seq=%u stage=packet_timeout type=%#x tx_len=%zu dma_len=%d flags=%#x bytes=%*ph ns=%llu\n",
+ 			msm_host->id, READ_ONCE(msm_host->tbx_trace_seq), msg->type,
+@@ -2344,7 +2360,12 @@
+ 
+ 	/* TODO: unvote for bus bandwidth */
+ 
+-	cfg_hnd->ops->link_clk_disable(msm_host);
++	if (msm_host->power_on && msm_host->id == 0 &&
++	    of_machine_is_compatible("lenovo,tbx505x") &&
++	    cfg_hnd->ops->link_clk_disable == dsi_link_clk_disable_6g)
++		tbx05_link_clk_disable_6g(msm_host, true);
++	else
++		cfg_hnd->ops->link_clk_disable(msm_host);
+ 	tbx04_snapshot(msm_host, "before_runtime_put", 0);
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ }

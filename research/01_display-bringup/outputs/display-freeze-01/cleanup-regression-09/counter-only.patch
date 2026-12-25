@@ -1,0 +1,18 @@
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -1621,7 +1621,6 @@
+ 
+ 	if (status) {
+ 		dsi_write(msm_host, REG_DSI_TIMEOUT_STATUS, status);
+-		msm_host->tbx07_clear_ops++;
+ 		msm_host->err_work_state |= DSI_ERR_STATE_TIMEOUT;
+ 	}
+ }
+@@ -1651,7 +1650,6 @@
+ 	/* fifo underflow, overflow */
+ 	if (status) {
+ 		dsi_write(msm_host, REG_DSI_FIFO_STATUS, status);
+-		msm_host->tbx07_clear_ops++;
+ 		msm_host->err_work_state |= DSI_ERR_STATE_FIFO;
+ 		if (status & DSI_FIFO_STATUS_CMD_MDP_FIFO_UNDERFLOW)
+ 			msm_host->err_work_state |=

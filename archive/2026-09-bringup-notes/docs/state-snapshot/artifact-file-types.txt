@@ -1,0 +1,141 @@
+/home/parallels/.local/var/pmbootstrap/chroot_rootfs_qcom-msm89x7/boot/config	Linux make config build file, ASCII text
+/home/parallels/.local/var/pmbootstrap/chroot_rootfs_qcom-msm89x7/boot/lk2nd.img	Android bootimg, kernel, ramdisk, page size: 2048, cmdline (lk2nd)
+/home/parallels/.local/var/pmbootstrap/chroot_rootfs_qcom-msm89x7/boot/sdm429-lenovo-tbx505x.dtb	Device Tree Blob version 17, size=52033, boot CPU=0, string block size=2845, DT structure block size=49132
+/home/parallels/.local/var/pmbootstrap/chroot_rootfs_qcom-msm89x7/boot/vmlinuz	gzip compressed data, max compression, from Unix, original size modulo 2^32 26323456
+/work/builds/tbx505x/display-clang22-repro/.config	Linux make config build file, ASCII text
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.b00	ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, no section header
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.b01	data
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.b02	data
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.b03	data
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.b04	ISO-8859 text, with CR line terminators
+/work/tbx505x/analysis/tbx505x-venus-forensics/firmware-extracted/2022/linux/venus.mdt	ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, no section header
+/work/tbx505x/artifacts/known-good/clang22-critical/modules/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=43123bf2c15504646590a40166999cbf6bb61c44, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/clang22-critical/modules/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=81d29444f52f5b5388c78a0a0ce004f8021cc536, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/clang22-critical/modules/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=55dd0b598083b94d8242b0bdb50a62cf72dda4f5, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/clang22-critical/symbols/Image	Linux kernel ARM64 boot executable Image, little-endian, 4K pages
+/work/tbx505x/artifacts/known-good/clang22-critical/symbols/Module.symvers	ASCII text
+/work/tbx505x/artifacts/known-good/clang22-critical/symbols/System.map	ASCII text
+/work/tbx505x/artifacts/known-good/clang22-critical/symbols/config	Linux make config build file, ASCII text
+/work/tbx505x/artifacts/known-good/clang22-critical/symbols/vmlinux	ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), statically linked, BuildID[sha1]=d728cf047184794d96ae2683d2737af99366cedd, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/tbx505x-native-handoff/msm.deploy.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=8eb3eb210278a05ec3b9742e0ed55d66efd63994, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/tbx505x-native-handoff/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=8eb3eb210278a05ec3b9742e0ed55d66efd63994, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/tbx505x-native-handoff/panel-inx-ili9881c-800p.deploy.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=89f41418392a534dddda59d88da5d4e82e72342e, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/tbx505x-native-handoff/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=89f41418392a534dddda59d88da5d4e82e72342e, with debug_info, not stripped
+/work/tbx505x/artifacts/known-good/tbx505x-native-handoff/sdm429-lenovo-tbx505x-handoff.dtb	Device Tree Blob version 17, size=52668, boot CPU=0, string block size=2952, DT structure block size=49660
+/work/tbx505x/artifacts/recovery/lk2nd-log.txt	ASCII text, with very long lines (470)
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214935/local-boot-info.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214935/module-btf-scan.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214935/run.log	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214941/local-boot-info.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214941/module-btf-scan.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-214941/run.log	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-215028/local-boot-info.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-215028/module-btf-scan.txt	ASCII text
+/work/tbx505x/artifacts/recovery/tbx505x-recovery-capture-20260920-215028/run.log	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/01-pretest-inspect.sh	Bourne-Again shell script, ASCII text executable
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/02-deploy.sh	Bourne-Again shell script, ASCII text executable
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/03-capture-first-boot.sh	Bourne-Again shell script, ASCII text executable, with very long lines (345)
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/04-recovery-capture.sh	Bourne-Again shell script, ASCII text executable
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/05-rollback.sh	Bourne-Again shell script, ASCII text executable
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/BUILD_RECORD.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/CLANG22_CONFIG_DIFF.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/CLANG22_MODULE_COMPAT_AUDIT.md	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/DTB_AUDIT.txt	Device Tree File (v1), ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/MANIFEST.txt	ASCII text, with very long lines (368)
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/RESULT_TEMPLATE.md	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/SHA256SUMS	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/SOURCE_STATE.txt	unified diff output text, 1st line "TB-X505X native display cold-takeover test bundle", 2nd line "Recorded UTC: 2026-09-19T21:11:55Z", 3rd line "", ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/TEST_PLAN.md	ASCII text, with very long lines (423)
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/dtb/dtc-decompile-warnings.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/dtb/sdm429-lenovo-tbx505x.dtb	Device Tree Blob version 17, size=52527, boot CPU=0, string block size=2939, DT structure block size=49532
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/dtb/sdm429-lenovo-tbx505x.dts	Device Tree File (v1), ASCII text, with very long lines (348)
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/kernel/Image	Linux kernel ARM64 boot executable Image, little-endian, 4K pages
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/kernel/Image.gz	gzip compressed data, max compression, from Unix, original size modulo 2^32 27335168
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/cec.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=eb20f21656ea20c17540c57d017bdd382c12477e, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/drm_display_helper.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=c1305aebf47dc56968d349e9978a77d5f1d20987, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/drm_exec.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=6de68f41b9ed7b454b580fd5f0bb2a78e9e1afaf, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/drm_gpuvm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=8eac27bbb018f773095fbb49aaa8452d4e20da9c, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/gpu-sched.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=5803f463b41d4e598f29e2aeb821674cc9237714, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/mdt_loader.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=5b1057a49d700da1899a9123deb281d6f11b8388, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=b38437f12e09d1ce991fc6b94cd9c9a67e87fa1c, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=481b49330ac8ccd0001f0f887c20b0ad849c5be8, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/modules/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=68afedb2755b170669f366d022ab84a7a5544266, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/BUILD_INFO.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/MANIFEST.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/SHA256SUMS	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/STALE_DO_NOT_DEPLOY	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=0e03d0a37fee16841f06173e4e55d0b0efd61133, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=264691fb7e1bbee8e500b5f76f7547f2cf801b9a, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/sdm429-lenovo-tbx505x.dtb	Device Tree Blob version 17, size=52527, boot CPU=0, string block size=2939, DT structure block size=49532
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=e6b7a5a332b6f1295d30158b6598fee3fa50a733, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7-nobtf/BTF_REMOVAL_AUDIT.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7-nobtf/SHA256SUMS	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7-nobtf/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=0e03d0a37fee16841f06173e4e55d0b0efd61133, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7-nobtf/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=264691fb7e1bbee8e500b5f76f7547f2cf801b9a, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-7.1.3-msm89x7-nobtf/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=e6b7a5a332b6f1295d30158b6598fee3fa50a733, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/BUILD_INFO.txt	ASCII text, with very long lines (397)
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/MANIFEST.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/SHA256SUMS	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=43123bf2c15504646590a40166999cbf6bb61c44, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=81d29444f52f5b5388c78a0a0ce004f8021cc536, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=55dd0b598083b94d8242b0bdb50a62cf72dda4f5, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/BUILD_INFO.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/INSTRUMENTATION_AUDIT.md	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/Image	Linux kernel ARM64 boot executable Image, little-endian, 4K pages
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/MANIFEST.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/SHA256SUMS	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/msm.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=7af1b94d0e4d0cfc19c9b195b54913ec29d31b26, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/panel-inx-ili9881c-800p.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=81d29444f52f5b5388c78a0a0ce004f8021cc536, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/sdm429-lenovo-tbx505x.dtb	Device Tree Blob version 17, size=52527, boot CPU=0, string block size=2939, DT structure block size=49532
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/instrumented-clock-probe-01/ubwc_config.ko	ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV), BuildID[sha1]=55dd0b598083b94d8242b0bdb50a62cf72dda4f5, with debug_info, not stripped
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/module-record/MODULE_DEPENDENCIES.txt	ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/source-record/dsi_phy_12nm.c	C source, ASCII text
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/source-record/production.diff	unified diff output text, 1st line "diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts", 2nd line "index c1078891b..8e8c60b39 100644", 3rd line "--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts", ASCII text
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.0	Device Tree Blob version 17, size=66633, boot CPU=0, string block size=6545, DT structure block size=60032
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.1	Device Tree Blob version 17, size=72712, boot CPU=0, string block size=7224, DT structure block size=65432
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.10	Device Tree Blob version 17, size=64222, boot CPU=0, string block size=6582, DT structure block size=57584
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.11	Device Tree Blob version 17, size=60617, boot CPU=0, string block size=6293, DT structure block size=54268
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.12	Device Tree Blob version 17, size=71310, boot CPU=0, string block size=7602, DT structure block size=63652
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.13	Device Tree Blob version 17, size=61403, boot CPU=0, string block size=6699, DT structure block size=54648
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.14	Device Tree Blob version 17, size=64238, boot CPU=0, string block size=6582, DT structure block size=57600
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.15	Device Tree Blob version 17, size=59337, boot CPU=0, string block size=6153, DT structure block size=53128
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.16	Device Tree Blob version 17, size=64825, boot CPU=0, string block size=6825, DT structure block size=57944
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.17	Device Tree Blob version 17, size=66485, boot CPU=0, string block size=6545, DT structure block size=59884
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.18	Device Tree Blob version 17, size=65055, boot CPU=0, string block size=7091, DT structure block size=57908
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.19	Device Tree Blob version 17, size=70772, boot CPU=0, string block size=6972, DT structure block size=63744
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.2	Device Tree Blob version 17, size=63617, boot CPU=0, string block size=6849, DT structure block size=56712
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.20	Device Tree Blob version 17, size=64355, boot CPU=0, string block size=6603, DT structure block size=57696
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.21	Device Tree Blob version 17, size=60617, boot CPU=0, string block size=6293, DT structure block size=54268
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.3	Device Tree Blob version 17, size=66589, boot CPU=0, string block size=6853, DT structure block size=59680
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.4	Device Tree Blob version 17, size=72091, boot CPU=0, string block size=7719, DT structure block size=64316
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.5	Device Tree Blob version 17, size=63127, boot CPU=0, string block size=6827, DT structure block size=56244
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.6	Device Tree Blob version 17, size=55339, boot CPU=0, string block size=5655, DT structure block size=49628
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.7	Device Tree Blob version 17, size=71462, boot CPU=0, string block size=7602, DT structure block size=63804
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.8	Device Tree Blob version 17, size=66485, boot CPU=0, string block size=6545, DT structure block size=59884
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbo-extracted/entry.9	Device Tree Blob version 17, size=65789, boot CPU=0, string block size=6765, DT structure block size=58968
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/00_kernel	Android bootimg, kernel, ramdisk, page size: 2048, cmdline (androidboot.console=ttyMSM0 androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidb)
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/01_dtbdump_Qualcomm_Technologies,_Inc._SDA429_CDP.dtb	Device Tree Blob version 17, size=294271, boot CPU=0, string block size=28127, DT structure block size=266088
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/02_dtbdump_Qualcomm_Technologies,_Inc._SDM429_MTP.dtb	Device Tree Blob version 17, size=294209, boot CPU=0, string block size=28113, DT structure block size=266040
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/03_dtbdump_Qualcomm_Technologies,_Inc._SDA439.dtb	Device Tree Blob version 17, size=305131, boot CPU=0, string block size=28739, DT structure block size=276336
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/04_dtbdump_Qualcomm_Technologies,_Inc._MSM8917_+_PMI8937_SOC.dtb	Device Tree Blob version 17, size=226646, boot CPU=0, string block size=26786, DT structure block size=199804
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/05_dtbdump_Qualcomm_Technologies,_Inc._MSM8917_+_PMI8937_SOC.dtb	Device Tree Blob version 17, size=225971, boot CPU=0, string block size=26731, DT structure block size=199184
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/06_dtbdump_Qualcomm_Technologies,_Inc._MSM8953_+_PMI632_SOC.dtb	Device Tree Blob version 17, size=294183, boot CPU=0, string block size=28311, DT structure block size=265816
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/07_dtbdump_Qualcomm_Technologies,_Inc._MSM8940_+_PMI8937_SOC.dtb	Device Tree Blob version 17, size=250962, boot CPU=0, string block size=28514, DT structure block size=222392
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/08_dtbdump_Qualcomm_Technologies,_Inc._MSM_8996_MTP.dtb	Device Tree Blob version 17, size=15125, boot CPU=0, string block size=1405, DT structure block size=13664
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/09_dtbdump_Qualcomm_Technologies,_Inc._APQ_8016_SBC.dtb	Device Tree Blob version 17, size=49586, boot CPU=0, string block size=5498, DT structure block size=44032
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/10_dtbdump_Qualcomm_Technologies,_Inc._MSM8940_+_PMI8940_SOC.dtb	Device Tree Blob version 17, size=253340, boot CPU=0, string block size=29696, DT structure block size=223588
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/11_dtbdump_Qualcomm_Technologies,_Inc._QCM2150.dtb	Device Tree Blob version 17, size=213919, boot CPU=0, string block size=24359, DT structure block size=189504
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/12_dtbdump_Qualcomm_Technologies,_Inc._DB820c.dtb	Device Tree Blob version 17, size=16156, boot CPU=0, string block size=1476, DT structure block size=14624
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/13_dtbdump_Qualcomm_Technologies,_Inc._MSM8917_+_PMI8950_SOC_.dtb	Device Tree Blob version 17, size=229723, boot CPU=0, string block size=28031, DT structure block size=201636
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/14_dtbdump_Qualcomm_Technologies,_Inc._MSM8917_+_PMI8950_SOC_.dtb	Device Tree Blob version 17, size=229048, boot CPU=0, string block size=27976, DT structure block size=201016
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/15_dtbdump_Qualcomm_Technologies,_Inc._SDM439_MTP.dtb	Device Tree Blob version 17, size=276730, boot CPU=0, string block size=27838, DT structure block size=248836
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/16_dtbdump_Qualcomm_Technologies,_Inc._MSM8953_+_PMI632_SOC.dtb	Device Tree Blob version 17, size=303338, boot CPU=0, string block size=28662, DT structure block size=274620
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/17_dtbdump_Qualcomm_Technologies,_Inc._MSM8940_+_PMI8950_SOC_.dtb	Device Tree Blob version 17, size=254039, boot CPU=0, string block size=29759, DT structure block size=224224
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/18_dtbdump_Qualcomm_Technologies,_Inc._MSM_8916_MTP.dtb	Device Tree Blob version 17, size=43377, boot CPU=0, string block size=4801, DT structure block size=38520
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/19_dtbdump_Qualcomm_Technologies,_Inc._QM215.dtb	Device Tree Blob version 17, size=213915, boot CPU=0, string block size=24359, DT structure block size=189500
+/work/tbx505x/firmware/extracted/tb-x505l-stock-dtbs/20_dtbdump_Qualcomm_Technologies,_Inc._MSM8917_+_PMI8940_SOC.dtb	Device Tree Blob version 17, size=228554, boot CPU=0, string block size=28022, DT structure block size=200476
+/work/tbx505x/reference/tbx505x-kernel-reference/config-7.1.3-msm89x7	Linux make config build file, ASCII text
+/work/tbx505x/stock-images/tb-x505l-backup/boot-stock.img	Android bootimg, kernel, ramdisk, page size: 2048, cmdline (androidboot.console=ttyMSM0 androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidb)
+/work/tbx505x/stock-images/tb-x505l-backup/dtbo-stock.img	data
+/work/tbx505x/stock-images/tb-x505l-backup/dtbobak-stock.img	data
+/work/tbx505x/stock-images/tb-x505l-backup/lk2nd-log.txt	ASCII text, with very long lines (497)

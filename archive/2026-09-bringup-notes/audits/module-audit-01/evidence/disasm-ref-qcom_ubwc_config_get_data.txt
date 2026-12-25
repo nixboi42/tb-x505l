@@ -1,0 +1,21 @@
+
+Disassembly of section .text:
+
+0000000000000004 <qcom_ubwc_config_get_data>:
+       4:      	nop
+       8:      	nop
+       c:      	str	x30, [x18], #0x8
+      10:      	stp	x29, x30, [sp, #-0x10]!
+      14:      	mov	x29, sp
+      18:      	adrp	x0, 0x0 <.text>
+      1c:      	add	x0, x0, #0x0
+      20:      	bl	0x20 <qcom_ubwc_config_get_data+0x1c>
+      24:      	cbz	x0, 0x34 <qcom_ubwc_config_get_data+0x30>
+      28:      	ldp	x29, x30, [sp], #0x10
+      2c:      	ldr	x30, [x18, #-0x8]!
+      30:      	ret
+      34:      	adrp	x0, 0x0 <.text>
+      38:      	add	x0, x0, #0x0
+      3c:      	bl	0x3c <qcom_ubwc_config_get_data+0x38>
+      40:      	mov	x0, #-0x16              // =-22
+      44:      	b	0x28 <qcom_ubwc_config_get_data+0x24>

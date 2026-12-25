@@ -1,0 +1,361 @@
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891bd19fb4307bce3a06c2ee8ef066aa038..8e8c60b3942a60c2feefacf830b5b1ffad860f46 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -82,8 +82,8 @@ key-volup {
+ 	};
+ 
+ 	reserved-memory {
+-		framebuffer_mem: framebuffer@90001000 {
+-			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++		splash_mem: splash@90000000 {
++			reg = <0x0 0x90000000 0x0 0x01400000>;
+ 			no-map;
+ 		};
+ 
+@@ -488,11 +488,6 @@ &gpu {
+ 	status = "okay";
+ };
+ 
+-/* Experimental: instantiate MSM DRM master */
+-&mdss {
+-	status = "okay";
+-};
+-
+ &mdss {
+ 	status = "okay";
+ };
+@@ -506,6 +501,7 @@ &mdss_dsi0 {
+ 	panel@0 {
+ 		compatible = "inx,ili9881c-800p";
+ 		reg = <0>;
++		rotation = <180>;
+ 
+ 		reset-gpios = <&tlmm 60 GPIO_ACTIVE_LOW>;
+ 
+diff --git a/drivers/clk/qcom/clk-rcg.h b/drivers/clk/qcom/clk-rcg.h
+index 4fbdf4880d0308714a2d1dc8c510ec3819206b9e..607c65d638e868786b60559515e969fc6f96c38d 100644
+--- a/drivers/clk/qcom/clk-rcg.h
++++ b/drivers/clk/qcom/clk-rcg.h
+@@ -175,6 +175,9 @@ struct clk_rcg2 {
+ 	u8			cfg_off;
+ 	u32			parked_cfg;
+ 	bool			hw_clk_ctrl;
++
++	/* Diagnostic-only requested rate for TBX505X RCG timeout tracing. */
++	unsigned long		trace_requested_rate;
+ };
+ 
+ #define to_clk_rcg2(_hw) container_of(to_clk_regmap(_hw), struct clk_rcg2, clkr)
+diff --git a/drivers/clk/qcom/clk-rcg2.c b/drivers/clk/qcom/clk-rcg2.c
+index 6064a0e17d5190e9d228688c04c0d4947876b4e6..3bc09e529d2796f1afe266fc31e6fd83a97fd0ed 100644
+--- a/drivers/clk/qcom/clk-rcg2.c
++++ b/drivers/clk/qcom/clk-rcg2.c
+@@ -11,6 +11,7 @@
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+ #include <linux/delay.h>
++#include <linux/string.h>
+ #include <linux/rational.h>
+ #include <linux/regmap.h>
+ #include <linux/math64.h>
+@@ -117,6 +118,16 @@ static int update_config(struct clk_rcg2 *rcg)
+ 	u32 cmd;
+ 	struct clk_hw *hw = &rcg->clkr.hw;
+ 	const char *name = clk_hw_get_name(hw);
++	bool trace_pclk = !strcmp(name, "pclk0_clk_src");
++	u32 trace_cmd_before = 0, trace_cfg = 0;
++	u32 trace_m = 0, trace_n = 0, trace_d = 0;
++	u8 trace_parent_index = 0;
++	struct clk_hw *trace_parent_hw;
++	const char *trace_parent_name = "<unavailable>";
++
++	if (trace_pclk)
++		regmap_read(rcg->clkr.regmap, rcg->cmd_rcgr + CMD_REG,
++			    &trace_cmd_before);
+ 
+ 	ret = regmap_update_bits(rcg->clkr.regmap, rcg->cmd_rcgr + CMD_REG,
+ 				 CMD_UPDATE, CMD_UPDATE);
+@@ -134,6 +145,27 @@ static int update_config(struct clk_rcg2 *rcg)
+ 	}
+ 
+ 	WARN(1, "%s: rcg didn't update its configuration.", name);
++
++	if (trace_pclk) {
++		regmap_read(rcg->clkr.regmap, RCG_CFG_OFFSET(rcg), &trace_cfg);
++		regmap_read(rcg->clkr.regmap, RCG_M_OFFSET(rcg), &trace_m);
++		regmap_read(rcg->clkr.regmap, RCG_N_OFFSET(rcg), &trace_n);
++		regmap_read(rcg->clkr.regmap, RCG_D_OFFSET(rcg), &trace_d);
++		trace_parent_index = __clk_rcg2_get_parent(hw, trace_cfg);
++		trace_parent_hw = clk_hw_get_parent_by_index(hw, trace_parent_index);
++		if (trace_parent_hw)
++			trace_parent_name = clk_hw_get_name(trace_parent_hw);
++
++		pr_warn("TBX505X_TRACE: rcg_timeout name=%s "
++			"cmd_before=0x%08x cmd_after=0x%08x "
++			"cfg=0x%08x m=0x%08x n=0x%08x d=0x%08x "
++			"update=%u root_en=%u root_off=%u "
++			"parent_index=%u parent=%s requested_rate=%lu\n",
++			name, trace_cmd_before, cmd, trace_cfg, trace_m, trace_n,
++			trace_d, !!(cmd & CMD_UPDATE), !!(cmd & CMD_ROOT_EN),
++			!!(cmd & CMD_ROOT_OFF), trace_parent_index,
++			trace_parent_name, rcg->trace_requested_rate);
++	}
+ 	return -EBUSY;
+ }
+ 
+@@ -1181,6 +1213,8 @@ static int clk_pixel_set_rate(struct clk_hw *hw, unsigned long rate,
+ 		f.pre_div &= mask;
+ 		f.m = frac->num;
+ 		f.n = frac->den;
++		if (!strcmp(clk_hw_get_name(hw), "pclk0_clk_src"))
++			rcg->trace_requested_rate = rate;
+ 
+ 		return clk_rcg2_configure(rcg, &f);
+ 	}
+diff --git a/drivers/gpu/drm/msm/Kconfig b/drivers/gpu/drm/msm/Kconfig
+index 250246f81ea94f01a016e8938f08e1aa4ce02442..1ed86aa7c74761f6e9f24ebc476dc897a98361f8 100644
+--- a/drivers/gpu/drm/msm/Kconfig
++++ b/drivers/gpu/drm/msm/Kconfig
+@@ -138,6 +138,13 @@ config DRM_MSM_DSI
+ 	  Choose this option if you have a need for MIPI DSI connector
+ 	  support.
+ 
++config DRM_MSM_DSI_12NM_PHY
++	bool "Enable DSI 12nm PHY driver in MSM DRM"
++	depends on DRM_MSM_DSI
++	default y
++	help
++	  Choose this option if the 12nm DSI PHY is used on the platform.
++
+ config DRM_MSM_DSI_28NM_PHY
+ 	bool "Enable DSI 28nm PHY driver in MSM DRM"
+ 	depends on DRM_MSM_DSI
+diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
+index ba45e99be05b805e101f6ca18ca845ef2f13b48b..4f1ff525685dfbcb56254f4b4de724233734ae12 100644
+--- a/drivers/gpu/drm/msm/Makefile
++++ b/drivers/gpu/drm/msm/Makefile
+@@ -155,6 +155,7 @@ msm-display-$(CONFIG_DRM_MSM_DSI) += dsi/dsi.o \
+ 			dsi/dsi_manager.o \
+ 			dsi/phy/dsi_phy.o
+ 
++msm-display-$(CONFIG_DRM_MSM_DSI_12NM_PHY) += dsi/phy/dsi_phy_12nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_PHY) += dsi/phy/dsi_phy_28nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_20NM_PHY) += dsi/phy/dsi_phy_20nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_8960_PHY) += dsi/phy/dsi_phy_28nm_8960.o
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index 117240694d4e3f2457d70bdd824ea66bac84194e..9790f20c8c6a980f6bc88c1d4168e4e9402b6b7c 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -185,6 +185,18 @@ struct msm_dsi_host {
+ 	bool power_on;
+ 	bool enabled;
+ 	int irq;
++
++	/* First-two-transfer diagnostics; no effect on transfer control flow. */
++	unsigned int trace_xfer_count;
++	unsigned int trace_xfer_ordinal;
++	bool trace_xfer_active;
++	bool trace_dma_done;
++	int trace_clk_set_rate_ret;
++	int trace_clk_enable_ret;
++	u8 trace_msg_type;
++	u8 trace_cmd;
++	u8 trace_param;
++	bool trace_param_valid;
+ };
+ 
+ static inline u32 dsi_read(struct msm_dsi_host *msm_host, u32 reg)
+@@ -1436,6 +1448,39 @@ int dsi_dma_base_get_v2(struct msm_dsi_host *msm_host, uint64_t *dma_base)
+ 	return 0;
+ }
+ 
++static void dsi_trace_transfer(struct msm_dsi_host *msm_host, int len,
++				       bool triggered, int ret)
++{
++	u32 intr, ctrl, dma_len, trig_dma, status0;
++
++	if (!READ_ONCE(msm_host->trace_xfer_active))
++		return;
++
++	pr_info("TBX505X_TRACE: dsi_transfer ordinal=%u type=0x%02x "
++		"cmd=0x%02x param_valid=%u param=0x%02x tx_len=%d "
++		"clk_set_rate=%d clk_enable=%d triggered=%u dma_done=%u ret=%d\n",
++		msm_host->trace_xfer_ordinal, msm_host->trace_msg_type,
++		msm_host->trace_cmd, msm_host->trace_param_valid,
++		msm_host->trace_param, len, msm_host->trace_clk_set_rate_ret,
++		msm_host->trace_clk_enable_ret, triggered,
++		READ_ONCE(msm_host->trace_dma_done), ret);
++
++	if (ret == -ETIMEDOUT) {
++		intr = dsi_read(msm_host, REG_DSI_INTR_CTRL);
++		ctrl = dsi_read(msm_host, REG_DSI_CTRL);
++		dma_len = dsi_read(msm_host, REG_DSI_DMA_LEN);
++		trig_dma = dsi_read(msm_host, REG_DSI_TRIG_DMA);
++		status0 = dsi_read(msm_host, REG_DSI_STATUS0);
++		pr_warn("TBX505X_TRACE: dsi_timeout ordinal=%u "
++			"intr=0x%08x ctrl=0x%08x dma_len=0x%08x "
++			"trig_dma=0x%08x status0=0x%08x dma_done=%u\n",
++			msm_host->trace_xfer_ordinal, intr, ctrl, dma_len,
++			trig_dma, status0, READ_ONCE(msm_host->trace_dma_done));
++	}
++
++	WRITE_ONCE(msm_host->trace_xfer_active, false);
++}
++
+ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
+ {
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+@@ -1446,6 +1491,7 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
+ 	ret = cfg_hnd->ops->dma_base_get(msm_host, &dma_base);
+ 	if (ret) {
+ 		pr_err("%s: failed to get iova: %d\n", __func__, ret);
++		dsi_trace_transfer(msm_host, len, false, ret);
+ 		return ret;
+ 	}
+ 
+@@ -1467,6 +1513,8 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
+ 		ret = len;
+ 	}
+ 
++	dsi_trace_transfer(msm_host, len, triggered, ret);
++
+ 	return ret;
+ }
+ 
+@@ -1549,6 +1597,14 @@ static int dsi_cmds2buf_tx(struct msm_dsi_host *msm_host,
+ 		return -EINVAL;
+ 	}
+ 
++	if (READ_ONCE(msm_host->trace_xfer_active)) {
++		msm_host->trace_msg_type = msg->type;
++		msm_host->trace_cmd = msg->tx_len ? ((u8 *)msg->tx_buf)[0] : 0;
++		msm_host->trace_param_valid = msg->tx_len > 1;
++		msm_host->trace_param = msm_host->trace_param_valid ?
++			((u8 *)msg->tx_buf)[1] : 0;
++	}
++
+ 	ret = dsi_cmd_dma_tx(msm_host, len);
+ 	if (ret < 0) {
+ 		pr_err("%s: cmd dma tx failed, type=0x%x, data0=0x%x, len=%d, ret=%d\n",
+@@ -1700,6 +1756,10 @@ static irqreturn_t dsi_host_irq(int irq, void *ptr)
+ 	if (isr & DSI_IRQ_VIDEO_DONE)
+ 		complete(&msm_host->video_comp);
+ 
++	if ((isr & DSI_IRQ_CMD_DMA_DONE) &&
++	    READ_ONCE(msm_host->trace_xfer_active))
++		WRITE_ONCE(msm_host->trace_dma_done, true);
++
+ 	if (isr & DSI_IRQ_CMD_DMA_DONE)
+ 		complete(&msm_host->dma_comp);
+ 
+@@ -2160,6 +2220,8 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
++	int clk_set_rate_ret;
++	int clk_enable_ret;
+ 
+ 	/* TODO: make sure dsi_cmd_mdp is idle.
+ 	 * Since DSI6G v1.2.0, we can set DSI_TRIG_CTRL.BLOCK_DMA_WITHIN_FRAME
+@@ -2172,8 +2234,16 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	 * mdp clock need to be enabled to receive dsi interrupt
+ 	 */
+ 	pm_runtime_get_sync(&msm_host->pdev->dev);
+-	cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	cfg_hnd->ops->link_clk_enable(msm_host);
++	clk_set_rate_ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
++	clk_enable_ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	if (msm_host->trace_xfer_count < 2) {
++		msm_host->trace_xfer_count++;
++		msm_host->trace_xfer_ordinal = msm_host->trace_xfer_count;
++		msm_host->trace_xfer_active = true;
++		msm_host->trace_dma_done = false;
++		msm_host->trace_clk_set_rate_ret = clk_set_rate_ret;
++		msm_host->trace_clk_enable_ret = clk_enable_ret;
++	}
+ 
+ 	/* TODO: vote for bus bandwidth */
+ 
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+index c59375aaae19740275c05a532ecb465af463cfe3..f884506574896d37b827f8619858f39b58bc1f17 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -514,6 +514,10 @@ int msm_dsi_cphy_timing_calc_v4(struct msm_dsi_dphy_timing *timing,
+ }
+ 
+ static const struct of_device_id dsi_phy_dt_match[] = {
++#ifdef CONFIG_DRM_MSM_DSI_12NM_PHY
++	{ .compatible = "qcom,dsi-phy-12nm",
++	  .data = &dsi_phy_12nm_cfgs },
++#endif
+ #ifdef CONFIG_DRM_MSM_DSI_28NM_PHY
+ 	{ .compatible = "qcom,dsi-phy-28nm-hpm",
+ 	  .data = &dsi_phy_28nm_hpm_cfgs },
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+index c01784ca38edc7ba119cf59d293c4bce902fa394..fac2ec4cbe7122c6aaaebb5ceea7ebfede46a5fd 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+@@ -46,6 +46,7 @@ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8226_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8937_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8960_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_20nm_cfgs;
++extern const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_6150_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_660_cfgs;
+diff --git a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+index 5a78cc1de8133062255da53ee3d3a4312b7c3d06..fd322b8e4a472046103aa3175800db5b98a00ad7 100644
+--- a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
++++ b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+@@ -29,6 +29,7 @@ struct inx_ili9881c_800p {
+ 	struct drm_panel panel;
+ 	struct mipi_dsi_device *dsi;
+ 	struct gpio_desc *reset_gpio;
++	enum drm_panel_orientation orientation;
+ 	bool prepared;
+ };
+ 
+@@ -365,10 +366,19 @@ static int inx_ili9881c_800p_get_modes(struct drm_panel *panel,
+ 	return 1;
+ }
+ 
++static enum drm_panel_orientation
++inx_ili9881c_800p_get_orientation(struct drm_panel *panel)
++{
++	struct inx_ili9881c_800p *ctx = to_inx_ili9881c_800p(panel);
++
++	return ctx->orientation;
++}
++
+ static const struct drm_panel_funcs inx_ili9881c_800p_panel_funcs = {
+ 	.prepare = inx_ili9881c_800p_prepare,
+ 	.unprepare = inx_ili9881c_800p_unprepare,
+ 	.get_modes = inx_ili9881c_800p_get_modes,
++	.get_orientation = inx_ili9881c_800p_get_orientation,
+ };
+ 
+ static int inx_ili9881c_800p_bl_update_status(struct backlight_device *bl)
+@@ -444,6 +454,10 @@ static int inx_ili9881c_800p_probe(struct mipi_dsi_device *dsi)
+ 	ctx->dsi = dsi;
+ 	mipi_dsi_set_drvdata(dsi, ctx);
+ 
++	ret = of_drm_get_panel_orientation(dev->of_node, &ctx->orientation);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "Failed to get orientation\n");
++
+ 	dsi->lanes = 4;
+ 	dsi->format = MIPI_DSI_FMT_RGB888;
+ 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
+diff --git a/drivers/soc/qcom/ubwc_config.c b/drivers/soc/qcom/ubwc_config.c
+index a7dcf298f7ec913c0ccdf004afd4c8ab860b1a64..dff35ce806abfab26f6ed8c2e932fc89f748ce95 100644
+--- a/drivers/soc/qcom/ubwc_config.c
++++ b/drivers/soc/qcom/ubwc_config.c
+@@ -250,6 +250,7 @@ static const struct of_device_id qcom_ubwc_configs[] __maybe_unused = {
+ 	{ .compatible = "qcom,msm8226", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8916", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8917", .data = &no_ubwc_data },
++	{ .compatible = "qcom,sdm429", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8937", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8940", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8929", .data = &no_ubwc_data },

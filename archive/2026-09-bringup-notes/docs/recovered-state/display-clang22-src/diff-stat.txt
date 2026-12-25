@@ -1,0 +1,8 @@
+ arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts         | 10 +++-------
+ drivers/gpu/drm/msm/Kconfig                                |  7 +++++++
+ drivers/gpu/drm/msm/Makefile                               |  1 +
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.c                      |  4 ++++
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.h                      |  1 +
+ .../drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c  | 14 ++++++++++++++
+ drivers/soc/qcom/ubwc_config.c                             |  1 +
+ 7 files changed, 31 insertions(+), 7 deletions(-)

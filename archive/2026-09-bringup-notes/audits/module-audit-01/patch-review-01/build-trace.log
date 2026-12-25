@@ -1,0 +1,10 @@
+make: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make[1]: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source/drivers/gpu/drm/msm'
+  CC [M]  dsi/dsi_host.o
+  LD [M]  msm.o
+  MODPOST Module.symvers
+  CC [M]  msm.mod.o
+  LD [M]  msm.ko
+  BTF [M] msm.ko
+make[1]: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source/drivers/gpu/drm/msm'
+make: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'

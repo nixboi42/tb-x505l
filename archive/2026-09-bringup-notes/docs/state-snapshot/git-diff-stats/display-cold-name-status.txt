@@ -1,0 +1,10 @@
+M	arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+M	drivers/clk/qcom/clk-rcg.h
+M	drivers/clk/qcom/clk-rcg2.c
+M	drivers/gpu/drm/msm/Kconfig
+M	drivers/gpu/drm/msm/Makefile
+M	drivers/gpu/drm/msm/dsi/dsi_host.c
+M	drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+M	drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+M	drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+M	drivers/soc/qcom/ubwc_config.c

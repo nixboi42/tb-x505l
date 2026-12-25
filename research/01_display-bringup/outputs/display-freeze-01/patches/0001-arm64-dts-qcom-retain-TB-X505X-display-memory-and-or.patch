@@ -1,0 +1,53 @@
+From cf74e332ab7ecc564f437905c54267ea0fc8e0a2 Mon Sep 17 00:00:00 2001
+From: DisplayFreeze <display-freeze@localhost>
+Date: Sun, 4 Oct 2026 23:14:31 +0300
+Subject: [PATCH 1/6] arm64: dts: qcom: retain TB-X505X display memory and
+ orientation
+
+Retain the reviewed working splash reservation and panel rotation on
+TB-X505X, removing a duplicate experimental mdss enable block. The base
+already contains the board's display nodes; do not broaden their scope.
+Evidence: reviewed DTB and successful native display validation through
+Probe-12. No timing, supply, lane or link-rate changes.
+---
+ arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts | 10 +++-------
+ 1 file changed, 3 insertions(+), 7 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891b..8e8c60b39 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -82,8 +82,8 @@ key-volup {
+ 	};
+ 
+ 	reserved-memory {
+-		framebuffer_mem: framebuffer@90001000 {
+-			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++		splash_mem: splash@90000000 {
++			reg = <0x0 0x90000000 0x0 0x01400000>;
+ 			no-map;
+ 		};
+ 
+@@ -488,11 +488,6 @@ &gpu {
+ 	status = "okay";
+ };
+ 
+-/* Experimental: instantiate MSM DRM master */
+-&mdss {
+-	status = "okay";
+-};
+-
+ &mdss {
+ 	status = "okay";
+ };
+@@ -506,6 +501,7 @@ &mdss_dsi0 {
+ 	panel@0 {
+ 		compatible = "inx,ili9881c-800p";
+ 		reg = <0>;
++		rotation = <180>;
+ 
+ 		reset-gpios = <&tlmm 60 GPIO_ACTIVE_LOW>;
+ 
+-- 
+2.30.2
+

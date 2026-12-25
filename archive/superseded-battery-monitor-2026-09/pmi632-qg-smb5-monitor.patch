@@ -1,0 +1,724 @@
+diff --git a/Documentation/devicetree/bindings/power/supply/qcom,pmi632-qg-monitor.yaml b/Documentation/devicetree/bindings/power/supply/qcom,pmi632-qg-monitor.yaml
+new file mode 100644
+index 000000000..11d313144
+--- /dev/null
++++ b/Documentation/devicetree/bindings/power/supply/qcom,pmi632-qg-monitor.yaml
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: GPL-2.0-only
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/power/supply/qcom,pmi632-qg-monitor.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Qualcomm PMI632 passive QG monitor
++
++maintainers:
++  - Linux power supply maintainers <linux-pm@vger.kernel.org>
++
++description: |
++  Read-only PMI632 QG voltage monitoring with a board-provided battery-ID
++  ADC channel. This QG-0 binding does not expose battery temperature and does
++  not enable
++  QG SOC, current measurement, SDAM persistence, or charger policy.
++
++properties:
++  compatible:
++    const: qcom,pmi632-qg-monitor
++
++  reg:
++    maxItems: 1
++
++  io-channels:
++    maxItems: 1
++    items:
++      - description: Battery identification voltage in microvolts
++
++  io-channel-names:
++    items:
++      - const: batt-id
++
++patternProperties:
++  "^profile-[a-z0-9-]+$":
++    type: object
++    properties:
++      qcom,battery-id-ohms:
++        description: Nominal battery-ID resistance, in ohms.
++        $ref: /schemas/types.yaml#/definitions/uint32
++      qcom,battery-id-tolerance-percent:
++        $ref: /schemas/types.yaml#/definitions/uint32
++      qcom,battery-type:
++        $ref: /schemas/types.yaml#/definitions/string
++    required:
++      - qcom,battery-id-ohms
++      - qcom,battery-id-tolerance-percent
++      - qcom,battery-type
++    additionalProperties: false
++
++required:
++  - compatible
++  - reg
++  - io-channels
++  - io-channel-names
++
++additionalProperties: false
++
++examples:
++  - |
++    / {
++      adc: adc {
++        #io-channel-cells = <1>;
++      };
++
++      qg-monitor@4800 {
++        compatible = "qcom,pmi632-qg-monitor";
++        reg = <0x4800>;
++        io-channels = <&adc 0x4b>;
++        io-channel-names = "batt-id";
++
++        profile-atl {
++          qcom,battery-id-ohms = <56000>;
++          qcom,battery-id-tolerance-percent = <15>;
++          qcom,battery-type = "ATL";
++        };
++      };
++    };
+diff --git a/Documentation/devicetree/bindings/power/supply/qcom,pmi632-smb5-monitor.yaml b/Documentation/devicetree/bindings/power/supply/qcom,pmi632-smb5-monitor.yaml
+new file mode 100644
+index 000000000..ed5b4e86a
+--- /dev/null
++++ b/Documentation/devicetree/bindings/power/supply/qcom,pmi632-smb5-monitor.yaml
+@@ -0,0 +1,47 @@
++// SPDX-License-Identifier: GPL-2.0-only
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/power/supply/qcom,pmi632-smb5-monitor.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: Qualcomm PMI632 passive SMB5 monitor
++
++maintainers:
++  - Linux power supply maintainers <linux-pm@vger.kernel.org>
++
++description: |
++  Read-only PMI632 SMB5 USB input, power-path, battery-presence, and charger
++  status observation. This binding does not configure charging hardware. Each
++  named register region is an observation target, not an ownership claim; a
++  board must not enable a functional driver for one of these regions while this
++  monitor is enabled.
++
++properties:
++  compatible:
++    const: qcom,pmi632-smb5-monitor
++
++  reg:
++    minItems: 4
++    maxItems: 4
++
++  reg-names:
++    items:
++      - const: chgr
++      - const: dcdc
++      - const: batif
++      - const: usbin
++
++required:
++  - compatible
++  - reg
++  - reg-names
++
++additionalProperties: false
++
++examples:
++  - |
++    smb5-monitor@1000 {
++      compatible = "qcom,pmi632-smb5-monitor";
++      reg = <0x1000>, <0x1100>, <0x1200>, <0x1300>;
++      reg-names = "chgr", "dcdc", "batif", "usbin";
++    };
+diff --git a/arch/arm64/boot/dts/qcom/pmi632.dtsi b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+index 8c899d148..7d689b1d7 100644
+--- a/arch/arm64/boot/dts/qcom/pmi632.dtsi
++++ b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+@@ -178,6 +178,7 @@
+ 			interrupt-controller;
+ 			#interrupt-cells = <2>;
+ 		};
++
+ 	};
+ 
+ 	pmic@3 {
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891b..be4dc1ada 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -112,6 +112,43 @@
+ 	};
+ };
+ 
++/*
++ * Future QG-1 temperature reference only; QG-0 deliberately does not
++ * consume BAT_THERM: ATL 10 kOhm beta 3435, LWN 10 kOhm beta 3380.
++ */
++&spmi_bus {
++	pmic@2 {
++		pmi632_qg_monitor: qg-monitor@4800 {
++			compatible = "qcom,pmi632-qg-monitor";
++			reg = <0x4800>;
++			io-channels = <&pmi632_adc ADC5_BAT_ID_100K_PU>;
++			io-channel-names = "batt-id";
++
++			profile-atl {
++				qcom,battery-id-ohms = <56000>;
++				qcom,battery-id-tolerance-percent = <15>;
++				qcom,battery-type = "ATL_4850mAH_FG_averaged_MasterSlave_Jan3th2019";
++			};
++			profile-lwn {
++				qcom,battery-id-ohms = <21000>;
++				qcom,battery-id-tolerance-percent = <15>;
++				qcom,battery-type = "LWN_Sunwoda_4850mAH_FG_averaged_MasterSlave_Jan3th2019";
++			};
++		};
++
++		/*
++		 * This passive observer reads the four SMB5 peripherals below.
++		 * pmi632_vbus at 0x1100 remains disabled; do not enable a
++		 * functional DCDC driver while this board monitor is enabled.
++		 */
++		pmi632_smb5_monitor: smb5-monitor@1000 {
++			compatible = "qcom,pmi632-smb5-monitor";
++			reg = <0x1000>, <0x1100>, <0x1200>, <0x1300>;
++			reg-names = "chgr", "dcdc", "batif", "usbin";
++		};
++	};
++};
++
+ &adsp {
+ 	status = "okay";
+ };
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index abd0e4a63..bb74c58a7 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -9,6 +9,18 @@ menuconfig POWER_SUPPLY
+ 
+ if POWER_SUPPLY
+ 
++config POWER_SUPPLY_PMI632_QG_MONITOR
++	tristate "Passive PMI632 QG monitor"
++	depends on REGMAP && IIO && OF
++	help
++	  Read-only battery voltage, temperature and ID from PMI632 QG.
++
++config POWER_SUPPLY_PMI632_SMB5_MONITOR
++	tristate "Passive PMI632 SMB5 status monitor"
++	depends on REGMAP && OF
++	help
++	  Read-only USB and charger state monitor for PMI632 SMB5.
++
+ config POWER_SUPPLY_DEBUG
+ 	bool "Power supply debug"
+ 	help
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 1cf0339f5..ee43a2002 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -1,4 +1,6 @@
+ # SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_POWER_SUPPLY_PMI632_QG_MONITOR) += pmi632-qg-monitor.o
++obj-$(CONFIG_POWER_SUPPLY_PMI632_SMB5_MONITOR) += pmi632-smb5-monitor.o
+ subdir-ccflags-$(CONFIG_POWER_SUPPLY_DEBUG) := -DDEBUG
+ 
+ power_supply-y				:= power_supply_core.o
+diff --git a/drivers/power/supply/pmi632-qg-monitor.c b/drivers/power/supply/pmi632-qg-monitor.c
+new file mode 100644
+index 000000000..39d438ccf
+--- /dev/null
++++ b/drivers/power/supply/pmi632-qg-monitor.c
+@@ -0,0 +1,244 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Passive PMI632 QG monitor.
++ *
++ * This driver deliberately does not initialise the QG engine.  ADC reads do
++ * performs the normal ADC5 conversion setup; no QG or SMB5 policy register is
++ * written here.
++ */
++
++#include <linux/bitops.h>
++#include <linux/compiler.h>
++#include <linux/iio/consumer.h>
++#include <linux/math64.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/power_supply.h>
++#include <linux/regmap.h>
++#include <linux/unaligned.h>
++#include <linux/workqueue.h>
++
++#define QG_LAST_ADC_V_DATA0 0xc0
++#define QG_RAW_TO_UV(raw) div_u64(194637ULL * (u64)(raw), 1000)
++#define BAT_ID_PULLUP_OHM 100000
++#define BAT_ID_VREF_UV 1875000
++struct pmi632_qg_profile {
++	u32 id_ohms;
++	u32 tolerance_percent;
++	const char *name;
++};
++
++struct pmi632_qg {
++	struct regmap *regmap;
++	u32 base;
++	struct iio_channel *batt_id;
++	struct power_supply *psy;
++	struct delayed_work work;
++	struct mutex lock;
++	bool stopping;
++	struct pmi632_qg_profile profiles[2];
++	unsigned int num_profiles;
++	int voltage_uv;
++	const char *model;
++};
++
++static const struct pmi632_qg_profile *pmi632_find_profile(struct pmi632_qg *qg,
++							 int id_uv)
++{
++	u64 denominator, resistance;
++	unsigned int i;
++
++	if (id_uv <= 0 || id_uv >= BAT_ID_VREF_UV)
++		return NULL;
++	denominator = BAT_ID_VREF_UV - id_uv;
++	resistance = div_u64((u64)BAT_ID_PULLUP_OHM * id_uv + denominator / 2,
++				 denominator);
++	for (i = 0; i < qg->num_profiles; i++) {
++		u32 tolerance = qg->profiles[i].id_ohms *
++			qg->profiles[i].tolerance_percent / 100;
++		if (resistance >= qg->profiles[i].id_ohms - tolerance &&
++		    resistance <= qg->profiles[i].id_ohms + tolerance)
++			return &qg->profiles[i];
++	}
++	return NULL;
++}
++
++static int pmi632_qg_parse_profiles(struct pmi632_qg *qg,
++					     struct device_node *np)
++{
++	struct device_node *child;
++	int ret = 0;
++
++	for_each_available_child_of_node(np, child) {
++		struct pmi632_qg_profile *profile;
++
++		if (qg->num_profiles == ARRAY_SIZE(qg->profiles)) {
++			ret = -E2BIG;
++			break;
++		}
++		profile = &qg->profiles[qg->num_profiles];
++		if (of_property_read_u32(child, "qcom,battery-id-ohms",
++					 &profile->id_ohms) ||
++		    of_property_read_u32(child, "qcom,battery-id-tolerance-percent",
++					 &profile->tolerance_percent) ||
++		    of_property_read_string(child, "qcom,battery-type",
++						&profile->name)) {
++			ret = -EINVAL;
++			break;
++		}
++		qg->num_profiles++;
++	}
++	if (child)
++		of_node_put(child);
++	if (ret)
++		return ret;
++
++	return qg->num_profiles ? 0 : -EINVAL;
++}
++
++static int pmi632_qg_sample(struct pmi632_qg *qg)
++{
++	u8 raw[2];
++	int id_uv, ret;
++	const struct pmi632_qg_profile *profile;
++
++	ret = regmap_bulk_read(qg->regmap, qg->base + QG_LAST_ADC_V_DATA0,
++				raw, sizeof(raw));
++	if (ret)
++		return ret;
++	qg->voltage_uv = QG_RAW_TO_UV(get_unaligned_le16(raw));
++	qg->model = "Unknown Battery";
++	ret = iio_read_channel_processed(qg->batt_id, &id_uv);
++	if (ret)
++		return 0;
++	profile = pmi632_find_profile(qg, id_uv);
++	if (!profile)
++		return 0;
++	qg->model = profile->name;
++	return 0;
++}
++
++static enum power_supply_property pmi632_qg_properties[] = {
++	POWER_SUPPLY_PROP_VOLTAGE_NOW,
++	POWER_SUPPLY_PROP_MODEL_NAME,
++};
++
++static int pmi632_qg_get_property(struct power_supply *psy,
++				  enum power_supply_property property,
++				  union power_supply_propval *value)
++{
++	struct pmi632_qg *qg = power_supply_get_drvdata(psy);
++
++	mutex_lock(&qg->lock);
++	switch (property) {
++	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
++		value->intval = qg->voltage_uv;
++		break;
++	case POWER_SUPPLY_PROP_MODEL_NAME:
++		value->strval = qg->model;
++		break;
++	default:
++		mutex_unlock(&qg->lock);
++		return -EINVAL;
++	}
++	mutex_unlock(&qg->lock);
++	return 0;
++}
++
++static void pmi632_qg_work(struct work_struct *work)
++{
++	struct pmi632_qg *qg = container_of(to_delayed_work(work),
++						struct pmi632_qg, work);
++	int old_voltage;
++	const char *old_model;
++	bool changed = false;
++
++	mutex_lock(&qg->lock);
++	old_voltage = qg->voltage_uv;
++	old_model = qg->model;
++	if (!pmi632_qg_sample(qg))
++		changed = old_voltage != qg->voltage_uv ||
++			  old_model != qg->model;
++	mutex_unlock(&qg->lock);
++	if (changed)
++		power_supply_changed(qg->psy);
++	if (!READ_ONCE(qg->stopping))
++		schedule_delayed_work(&qg->work, msecs_to_jiffies(5000));
++}
++
++static int pmi632_qg_probe(struct platform_device *pdev)
++{
++	struct power_supply_desc *desc;
++	struct power_supply_config config = {};
++	struct pmi632_qg *qg;
++	int ret;
++
++	qg = devm_kzalloc(&pdev->dev, sizeof(*qg), GFP_KERNEL);
++	if (!qg)
++		return -ENOMEM;
++	qg->regmap = dev_get_regmap(pdev->dev.parent, NULL);
++	if (!qg->regmap)
++		return -ENXIO;
++	ret = of_property_read_u32(pdev->dev.of_node, "reg", &qg->base);
++	if (ret)
++		return ret;
++	ret = pmi632_qg_parse_profiles(qg, pdev->dev.of_node);
++	if (ret)
++		return dev_err_probe(&pdev->dev, ret,
++				     "invalid battery profile data\n");
++	qg->batt_id = devm_iio_channel_get(&pdev->dev, "batt-id");
++	if (IS_ERR(qg->batt_id))
++		return dev_err_probe(&pdev->dev, PTR_ERR(qg->batt_id),
++				     "failed to get battery-ID ADC\n");
++	mutex_init(&qg->lock);
++	ret = pmi632_qg_sample(qg);
++	if (ret)
++		return dev_err_probe(&pdev->dev, ret, "failed to read QG voltage\n");
++	desc = devm_kzalloc(&pdev->dev, sizeof(*desc), GFP_KERNEL);
++	if (!desc)
++		return -ENOMEM;
++	desc->name = "battery";
++	desc->type = POWER_SUPPLY_TYPE_BATTERY;
++	desc->properties = pmi632_qg_properties;
++	desc->num_properties = ARRAY_SIZE(pmi632_qg_properties);
++	desc->get_property = pmi632_qg_get_property;
++	config.drv_data = qg;
++	qg->psy = devm_power_supply_register(&pdev->dev, desc, &config);
++	if (IS_ERR(qg->psy))
++		return dev_err_probe(&pdev->dev, PTR_ERR(qg->psy),
++				     "failed to register battery supply\n");
++	platform_set_drvdata(pdev, qg);
++	INIT_DELAYED_WORK(&qg->work, pmi632_qg_work);
++	schedule_delayed_work(&qg->work, msecs_to_jiffies(2000));
++	return 0;
++}
++
++static void pmi632_qg_remove(struct platform_device *pdev)
++{
++	struct pmi632_qg *qg = platform_get_drvdata(pdev);
++
++	mutex_lock(&qg->lock);
++	WRITE_ONCE(qg->stopping, true);
++	mutex_unlock(&qg->lock);
++	cancel_delayed_work_sync(&qg->work);
++}
++
++static const struct of_device_id pmi632_qg_of_match[] = {
++	{ .compatible = "qcom,pmi632-qg-monitor" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, pmi632_qg_of_match);
++
++static struct platform_driver pmi632_qg_driver = {
++	.probe = pmi632_qg_probe,
++	.remove = pmi632_qg_remove,
++	.driver = {
++		.name = "pmi632-qg-monitor",
++		.of_match_table = pmi632_qg_of_match,
++	},
++};
++module_platform_driver(pmi632_qg_driver);
++
++MODULE_DESCRIPTION("Passive PMI632 QG monitor");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/power/supply/pmi632-smb5-monitor.c b/drivers/power/supply/pmi632-smb5-monitor.c
+new file mode 100644
+index 000000000..717cf056b
+--- /dev/null
++++ b/drivers/power/supply/pmi632-smb5-monitor.c
+@@ -0,0 +1,237 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Passive PMI632 SMB5 status monitor; it never programs charger policy. */
++
++#include <linux/compiler.h>
++#include <linux/ioport.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/power_supply.h>
++#include <linux/regmap.h>
++#include <linux/workqueue.h>
++
++#define INT_RT_STS_OFFSET 0x10
++#define BATTERY_CHARGER_STATUS_1_OFFSET 0x06
++#define POWER_PATH_STATUS_OFFSET 0x0b
++#define USBIN_PLUGIN_RT_STS BIT(4)
++#define BAT_THERM_OR_ID_MISSING BIT(4)
++#define BAT_TERMINAL_MISSING BIT(5)
++#define USE_USBIN BIT(4)
++#define VALID_INPUT_POWER_SOURCE BIT(0)
++enum pmi632_charge_state {
++	INHIBIT_CHARGE,
++	TRICKLE_CHARGE,
++	PRE_CHARGE,
++	FULLON_CHARGE,
++	TAPER_CHARGE,
++	TERMINATE_CHARGE,
++	PAUSE_CHARGE,
++	DISABLE_CHARGE,
++};
++
++struct pmi632_smb5 {
++	struct regmap *regmap;
++	u32 chgr_base;
++	u32 dcdc_base;
++	u32 batif_base;
++	u32 usbin_base;
++	struct power_supply *psy;
++	struct delayed_work work;
++	struct mutex lock;
++	bool stopping;
++	bool usb_present;
++	bool usb_online;
++	bool battery_present;
++	int charge_status;
++};
++
++static enum power_supply_property pmi632_smb5_properties[] = {
++	POWER_SUPPLY_PROP_PRESENT,
++	POWER_SUPPLY_PROP_ONLINE,
++};
++
++static int pmi632_smb5_sample(struct pmi632_smb5 *smb)
++{
++	unsigned int usb_rt, bat_rt, path, charger;
++	int ret;
++
++	ret = regmap_read(smb->regmap, smb->usbin_base + INT_RT_STS_OFFSET,
++			  &usb_rt);
++	if (ret)
++		return ret;
++	ret = regmap_read(smb->regmap, smb->batif_base + INT_RT_STS_OFFSET,
++			  &bat_rt);
++	if (ret)
++		return ret;
++	ret = regmap_read(smb->regmap,
++			  smb->dcdc_base + POWER_PATH_STATUS_OFFSET, &path);
++	if (ret)
++		return ret;
++	ret = regmap_read(smb->regmap,
++			  smb->chgr_base + BATTERY_CHARGER_STATUS_1_OFFSET, &charger);
++	if (ret)
++		return ret;
++
++	smb->usb_present = !!(usb_rt & USBIN_PLUGIN_RT_STS);
++	smb->battery_present = !(bat_rt & (BAT_THERM_OR_ID_MISSING |
++					  BAT_TERMINAL_MISSING));
++	smb->usb_online = (path & USE_USBIN) &&
++				  (path & VALID_INPUT_POWER_SOURCE);
++
++	/* Keep this decoded internally for a future common battery interface. */
++	switch (charger & 7) {
++	case TRICKLE_CHARGE:
++	case PRE_CHARGE:
++	case FULLON_CHARGE:
++	case TAPER_CHARGE:
++		smb->charge_status = POWER_SUPPLY_STATUS_CHARGING;
++		break;
++	case INHIBIT_CHARGE:
++	case TERMINATE_CHARGE:
++		smb->charge_status = POWER_SUPPLY_STATUS_FULL;
++		break;
++	case PAUSE_CHARGE:
++	case DISABLE_CHARGE:
++	default:
++		smb->charge_status = smb->usb_online ?
++			POWER_SUPPLY_STATUS_NOT_CHARGING :
++			POWER_SUPPLY_STATUS_DISCHARGING;
++		break;
++	}
++	return 0;
++}
++
++static int pmi632_smb5_get_property(struct power_supply *psy,
++					 enum power_supply_property property,
++					 union power_supply_propval *value)
++{
++	struct pmi632_smb5 *smb = power_supply_get_drvdata(psy);
++
++	mutex_lock(&smb->lock);
++	switch (property) {
++	case POWER_SUPPLY_PROP_PRESENT:
++		value->intval = smb->usb_present;
++		break;
++	case POWER_SUPPLY_PROP_ONLINE:
++		value->intval = smb->usb_online;
++		break;
++	default:
++		mutex_unlock(&smb->lock);
++		return -EINVAL;
++	}
++	mutex_unlock(&smb->lock);
++	return 0;
++}
++
++static void pmi632_smb5_work(struct work_struct *work)
++{
++	struct pmi632_smb5 *smb = container_of(to_delayed_work(work),
++						struct pmi632_smb5, work);
++	bool old_present, old_online, changed = false;
++
++	mutex_lock(&smb->lock);
++	old_present = smb->usb_present;
++	old_online = smb->usb_online;
++	if (!pmi632_smb5_sample(smb))
++		changed = old_present != smb->usb_present || old_online != smb->usb_online;
++	mutex_unlock(&smb->lock);
++	if (changed)
++		power_supply_changed(smb->psy);
++	if (!READ_ONCE(smb->stopping))
++		schedule_delayed_work(&smb->work, msecs_to_jiffies(2000));
++}
++
++static int pmi632_smb5_get_base(struct platform_device *pdev,
++				 const char *name, u32 *base)
++{
++	struct resource *res;
++
++	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, name);
++	if (!res)
++		return dev_err_probe(&pdev->dev, -EINVAL,
++					     "missing %s register resource\n", name);
++
++	*base = res->start;
++	return 0;
++}
++
++static int pmi632_smb5_probe(struct platform_device *pdev)
++{
++	struct power_supply_desc *desc;
++	struct power_supply_config config = {};
++	struct pmi632_smb5 *smb;
++	int ret;
++
++	smb = devm_kzalloc(&pdev->dev, sizeof(*smb), GFP_KERNEL);
++	if (!smb)
++		return -ENOMEM;
++	smb->regmap = dev_get_regmap(pdev->dev.parent, NULL);
++	if (!smb->regmap)
++		return -ENXIO;
++
++	ret = pmi632_smb5_get_base(pdev, "chgr", &smb->chgr_base);
++	if (ret)
++		return ret;
++	ret = pmi632_smb5_get_base(pdev, "dcdc", &smb->dcdc_base);
++	if (ret)
++		return ret;
++	ret = pmi632_smb5_get_base(pdev, "batif", &smb->batif_base);
++	if (ret)
++		return ret;
++	ret = pmi632_smb5_get_base(pdev, "usbin", &smb->usbin_base);
++	if (ret)
++		return ret;
++
++	mutex_init(&smb->lock);
++	ret = pmi632_smb5_sample(smb);
++	if (ret)
++		return dev_err_probe(&pdev->dev, ret, "failed to read SMB5 status\n");
++
++	desc = devm_kzalloc(&pdev->dev, sizeof(*desc), GFP_KERNEL);
++	if (!desc)
++		return -ENOMEM;
++	desc->name = "usb";
++	desc->type = POWER_SUPPLY_TYPE_USB;
++	desc->properties = pmi632_smb5_properties;
++	desc->num_properties = ARRAY_SIZE(pmi632_smb5_properties);
++	desc->get_property = pmi632_smb5_get_property;
++	config.drv_data = smb;
++	smb->psy = devm_power_supply_register(&pdev->dev, desc, &config);
++	if (IS_ERR(smb->psy))
++		return dev_err_probe(&pdev->dev, PTR_ERR(smb->psy),
++				     "failed to register USB supply\n");
++
++	platform_set_drvdata(pdev, smb);
++	INIT_DELAYED_WORK(&smb->work, pmi632_smb5_work);
++	schedule_delayed_work(&smb->work, msecs_to_jiffies(2000));
++	return 0;
++}
++
++static void pmi632_smb5_remove(struct platform_device *pdev)
++{
++	struct pmi632_smb5 *smb = platform_get_drvdata(pdev);
++
++	mutex_lock(&smb->lock);
++	WRITE_ONCE(smb->stopping, true);
++	mutex_unlock(&smb->lock);
++	cancel_delayed_work_sync(&smb->work);
++}
++
++static const struct of_device_id pmi632_smb5_of_match[] = {
++	{ .compatible = "qcom,pmi632-smb5-monitor" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, pmi632_smb5_of_match);
++
++static struct platform_driver pmi632_smb5_driver = {
++	.probe = pmi632_smb5_probe,
++	.remove = pmi632_smb5_remove,
++	.driver = {
++		.name = "pmi632-smb5-monitor",
++		.of_match_table = pmi632_smb5_of_match,
++	},
++};
++module_platform_driver(pmi632_smb5_driver);
++
++MODULE_DESCRIPTION("Passive PMI632 SMB5 status monitor");
++MODULE_LICENSE("GPL");

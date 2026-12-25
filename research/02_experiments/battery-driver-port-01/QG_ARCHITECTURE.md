@@ -1,0 +1,23 @@
+# QG architecture and reporting contract
+
+QG_PORT_MAJOR. qpnp-qg.c registers a `bms` power_supply, a `/dev/qg` data channel and IRQ/work state. qg-util implements measurements, qg-soc scales SOC, qg-sdam handles persisted state, qg-battery-profile/profile-lib handle tables and `/dev/qg_battery` interpolation ioctls, and fg-alg provides cycle/capacity-learning/time-to-full helpers. This is not a PMI8994 SRAM fuel-gauge driver: its relevant persistence is SDAM, not an interchangeable older SRAM profile API.
+
+| Exposed value | Donor path | Minimum correct integration |
+| --- | --- | --- |
+| Voltage NOW | qg_get_battery_voltage / QG voltage registers | Preserve raw scaling/unit and validity; parent regmap, correct peripheral/revision |
+| Current NOW | qg_get_battery_current, signed16-bit burst average | Preserve sign and UA conversion; it sets/releases BURST_AVG_HOLD_FOR_READ, so even this getter writes hardware |
+| Capacity | qg_get_battery_capacity, msoc/maint_soc/charge_full | Valid profile + initial OCV/SDAM + continuously updated SOC data; missing/debug fallback50% must not be claimed as measured capacity |
+| Temperature | qg_get_battery_temp→VADC_BAT_THERM_PU1=0x2a | 30k pull-up, selected supplier LUT, raw NTC fault checks; not die/charger temperature and not a generic100k thermistor map |
+| Presence | QG status helper plus SMB5 BATIF PRESENT | Coherent battery presence on the public battery owner; stock qg_psy_props does not itself advertise PRESENT |
+| Charge counter | process_udata_work receives QG_CHARGE_COUNTER | Meaningful continuous userspace data consumer required; initialized/stale0 is not proof |
+| Charge full/design | qg_get_nominal_capacity, capacity-learning helpers | FCC table interpretation and learned state; profile-name4850 is not a substitute for table interpolation |
+| Cycle count | fg-alg cycle buckets, QG store/restore callbacks | SDAM bytes/layout and valid state; standard CYCLE_COUNT exists, vendor CYCLE_COUNTS string does not |
+| OCV/ESR/SOH/TTF | SDAM/profile math and userspace/cap-learning helpers | Advertise only valid supported standard values; vendor ESR/SOH interface is private, with explicit unknown initial values |
+
+`process_udata_work` accepts batt_soc/cc_soc/sys_soc/full_soc, charge counter and ESR from writes to /dev/qg, then scales and persists SOC. The profile char device serves lookup ioctls to userspace. No matching functional SOC/charge-counter userspace implementation was recovered. A filename search of the already recovered vendor image did not identify a qg-named service; that does not prove it is absent or that kernel source is sufficient. Identity/firmware recovery was not repeated. This is **STOCK_PRIVATE / UNKNOWN**, a gate for complete battery reporting. Do not invent a SOC algorithm or present boot-derived/stale SOC as validated ongoing capacity.
+
+Normal QG probe runs qg_alg_init→parse→qg_hw_init→profile setup→char registration→SDAM init→SOC/counter restore→power-supply/IRQ registration→post-init. qg_hw_init, SOC monotonic writes, SDAM stores, current hold/release and qg_notify_charger all have side effects. qg_notify_charger changes charger voltage/FCC/debug status through private properties, so QG must be independently inhibited from charger control in any observation stage. A no-charge SMB5 does not automatically make stock QG passive.
+
+For `/sys/class/power_supply/battery/`, keep one owner: SMB5 battery facade consumes QG measurements through a typed bridge. A future QG-only measurement facade can expose only validated voltage/temp/presence and an appropriate read-only status; it must not claim full capacity/current/counter semantics until their measurement/data prerequisites work. Full minimum reporting requires valid voltage/current/temp/presence/profile/SOC, honest status/health, supplier-correct thermistor conversion, safe absent-pack/error behavior and notifications; charge-counter/cycle entries require additional valid state. Unsupported/stale values should return ENODATA or be unadvertised, rather than donor fake50% or fabricated25C values.
+
+SDAM stock offsets:0x46 validity,0x47SOC,0x48temp(2bytes),0x4arbatt(2),0x4cOCV(4),0x50current(4),0x54time(4),0x58cycle buckets(16),0x68learned capacity(2),0x6a/0x6eESR deltas(4),0x72/0x74scale factors(2),0xbcPON_OCV(2). Base0xb100. Current qcom-spmi-sdam exposes peripheral-relative NVMEM offsets including0x40; do not subtract0x40 automatically. Preserve bounds, stored byte order and single ownership. Stock code's host-byte serialization needs explicit little-endian accessors without changing existing bytes; avoid a second provider bound to the same SDAM resource.

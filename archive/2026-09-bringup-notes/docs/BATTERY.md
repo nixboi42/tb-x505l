@@ -1,0 +1,7 @@
+# Battery and charger monitoring
+
+The active `/work/tbx505x/worktrees/battery` branch `tbx505x-battery` is dirty at common HEAD `57ea9b913b941efb86215f9997e13c8ad7172986`. Tracked changes touch `arch/arm64/boot/dts/qcom/pmi632.dtsi`, the TB-X505X DTS, `drivers/power/supply/Kconfig`, and `Makefile`. Untracked files are two QG/SMB5 binding YAMLs and `pmi632-qg-monitor.c`, `pmi632-smb5-monitor.c`. Exact status is in [WORKTREES](WORKTREES.md).
+
+The DTS adds passive `qg-monitor@4800`, with BAT_ID ADC and profiles for ATL 56 kΩ and LWN 21 kΩ, both 15% tolerance, named 4850 mAh packs. It adds `smb5-monitor@1000` spanning charger, DCDC, BATIF and USBIN peripherals. Source comments explicitly say the SMB5 driver is a passive status monitor and does not program charger policy; `pmi632_vbus@1100` is deliberately left disabled. QG source exposes voltage and model-related power-supply properties; SMB5 source exposes presence/online/status fields. These are VERIFIED_LOCAL source details, not measured battery behavior.
+
+No current battery module artifact, probe log, charge/discharge trace, accuracy comparison or safety validation was found in the audited bundle. Classification: **SOURCE_ONLY**. Do not call the fuel gauge or charger working. Before hardware probing, review binding/register assumptions against stock PMIC evidence, build an isolated coherent module/DTB set, record baseline power-supply state, and test read-only monitoring before any charger control. Display isolation is the immediate project priority.

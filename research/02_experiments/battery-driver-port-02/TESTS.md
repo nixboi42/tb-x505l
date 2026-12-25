@@ -1,0 +1,13 @@
+# Bounded logic and integration verification
+
+**PASS: 21,306 assertions.** tests/run.log is the completed ASan/UBSan run, compiling actual voter.c and battery-data.c copies whose bytes match the ported source. The host shim implements only allocations, pthread mutexes, generic lists, OF fixture ownership/reads, and nonfunctional logging/debugfs for this test. It implements no fake NVMEM, regmap, SPMI, charger, gauge or PM hardware access. The final kernel build separately type-checks real native PM/NVMEM/debugfs APIs.
+
+Voter: MIN, MAX, SET_ANY enabled-bit/value distinction, first/identical vote suppression, replacement, disable, no-enabled -EINVAL/NULL, callback runs under mutex, callback return/error state retention, rerun, donor equal-result effective-client retention, registry lookup/duplicate rejection, 16-client exhaustion, invalid names/types and memory-allocation failures. Two host threads issue 2,000 votes each to one real ported votable; final client and min result match. No kernel hardware operation occurs.
+
+Profile: 56 kOhm ATL, 21 kOhm Sunwoda, every ID 0..100 against donor integer tolerance ranges, no out-of-range nearest fallback, exact name override, unknown type, negative ID and overflow-safe ID arithmetic. Parse both actual stock profiles and all 32 LUTs; compare every raw temperature/SOC/data cell with the prior X505X big-endian evidence. Verify -10 versus 0 C legends as stock specifies. Fail each parser allocation and verify complete unwind, then reject malformed dimensions and confirm all OF references return to zero. The test-only fixture has no deployed DT consumer.
+
+Source-equivalence check: ten donor election/query/callback bodies normalize identically after namespacing, except the explicitly allowed corrupt-type unlock path. Source hashes are retained in raw/election-core-equivalence.json.
+
+Build/integration: final clean AArch64 W=1 compile with accepted config+one symbol; CFI retained; real modpost; 51 imports matched to accepted vmlinux, 25 common exports; exact release vermagic; BTF generated; git diff --check and forward/reverse patch checks passed. Native provider sources match accepted build sources. Permanent source and 5,804 files in the three prior-phase manifests remain unchanged.
+
+Limits: no runtime kernel KUnit/lockdep, alarm/RTC wake test, real NVMEM/provider read/write, userspace QG algorithm consumer, charger policy or hardware safety-limit test was performed. Debugfs force handlers were compiled and audited but not invoked. This is exactly the authorized compile/host phase; hardware behavior remains unverified.

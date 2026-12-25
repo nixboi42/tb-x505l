@@ -1,0 +1,360 @@
+Debian clang version 22.1.8 (1~deb13u4)
+Debian LLD 22.1.8 (compatible with GNU linkers)
+make: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make[1]: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+  UPD     Makefile
+  HOSTCC  scripts/basic/fixdep
+  HOSTCC  scripts/kconfig/conf.o
+  HOSTCC  scripts/kconfig/confdata.o
+  HOSTCC  scripts/kconfig/expr.o
+  LEX     scripts/kconfig/lexer.lex.c
+  YACC    scripts/kconfig/parser.tab.[ch]
+  HOSTCC  scripts/kconfig/lexer.lex.o
+  HOSTCC  scripts/kconfig/menu.o
+  HOSTCC  scripts/kconfig/parser.tab.o
+  HOSTCC  scripts/kconfig/preprocess.o
+  HOSTCC  scripts/kconfig/symbol.o
+  HOSTCC  scripts/kconfig/util.o
+  HOSTLD  scripts/kconfig/conf
+#
+# No change to .config
+#
+make[1]: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+make: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make[1]: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+7.1.3-msm89x7
+make[1]: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+make: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make[1]: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+  HOSTCC  scripts/dtc/dtc.o
+  HOSTCC  scripts/dtc/flattree.o
+  HOSTCC  scripts/dtc/fstree.o
+  HOSTCC  scripts/dtc/data.o
+  HOSTCC  scripts/dtc/livetree.o
+  HOSTCC  scripts/dtc/treesource.o
+  HOSTCC  scripts/dtc/srcpos.o
+  HOSTCC  scripts/dtc/checks.o
+  HOSTCC  scripts/dtc/util.o
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.[ch]
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/dtc/dtc
+  HOSTCC  scripts/dtc/libfdt/fdt.o
+  HOSTCC  scripts/dtc/libfdt/fdt_ro.o
+  HOSTCC  scripts/dtc/libfdt/fdt_wip.o
+  HOSTCC  scripts/dtc/libfdt/fdt_sw.o
+  HOSTCC  scripts/dtc/libfdt/fdt_rw.o
+  HOSTCC  scripts/dtc/libfdt/fdt_strerror.o
+  HOSTCC  scripts/dtc/libfdt/fdt_empty_tree.o
+  HOSTCC  scripts/dtc/libfdt/fdt_addresses.o
+  HOSTCC  scripts/dtc/libfdt/fdt_overlay.o
+  HOSTCC  scripts/dtc/fdtoverlay.o
+  HOSTLD  scripts/dtc/fdtoverlay
+  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/sorttable.o
+  HOSTCC  scripts/elf-parse.o
+  HOSTLD  scripts/sorttable
+  HOSTCC  scripts/asn1_compiler
+  HOSTCC  scripts/sign-file
+  HOSTCC  scripts/tracepoint-update.o
+  HOSTLD  scripts/tracepoint-update
+  UPD     include/config/kernel.release
+  WRAP    arch/arm64/include/generated/uapi/asm/kvm_para.h
+  WRAP    arch/arm64/include/generated/uapi/asm/errno.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctl.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctls.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ipcbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/msgbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/poll.h
+  WRAP    arch/arm64/include/generated/uapi/asm/resource.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sembuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/shmbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/siginfo.h
+  WRAP    arch/arm64/include/generated/uapi/asm/socket.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sockios.h
+  WRAP    arch/arm64/include/generated/uapi/asm/stat.h
+  WRAP    arch/arm64/include/generated/uapi/asm/swab.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termbits.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termios.h
+  WRAP    arch/arm64/include/generated/uapi/asm/types.h
+  SYSHDR  arch/arm64/include/generated/uapi/asm/unistd_64.h
+  WRAP    arch/arm64/include/generated/asm/early_ioremap.h
+  WRAP    arch/arm64/include/generated/asm/fprobe.h
+  WRAP    arch/arm64/include/generated/asm/mcs_spinlock.h
+  WRAP    arch/arm64/include/generated/asm/mmzone.h
+  WRAP    arch/arm64/include/generated/asm/qrwlock.h
+  WRAP    arch/arm64/include/generated/asm/qspinlock.h
+  WRAP    arch/arm64/include/generated/asm/parport.h
+  WRAP    arch/arm64/include/generated/asm/user.h
+  WRAP    arch/arm64/include/generated/asm/delay.h
+  WRAP    arch/arm64/include/generated/asm/div64.h
+  WRAP    arch/arm64/include/generated/asm/dma-mapping.h
+  WRAP    arch/arm64/include/generated/asm/dma.h
+  WRAP    arch/arm64/include/generated/asm/emergency-restart.h
+  WRAP    arch/arm64/include/generated/asm/hw_irq.h
+  WRAP    arch/arm64/include/generated/asm/irq_regs.h
+  WRAP    arch/arm64/include/generated/asm/kdebug.h
+  WRAP    arch/arm64/include/generated/asm/kmap_size.h
+  WRAP    arch/arm64/include/generated/asm/local.h
+  WRAP    arch/arm64/include/generated/asm/local64.h
+  WRAP    arch/arm64/include/generated/asm/mmiowb.h
+  WRAP    arch/arm64/include/generated/asm/msi.h
+  WRAP    arch/arm64/include/generated/asm/serial.h
+  WRAP    arch/arm64/include/generated/asm/softirq_stack.h
+  WRAP    arch/arm64/include/generated/asm/switch_to.h
+  WRAP    arch/arm64/include/generated/asm/trace_clock.h
+  WRAP    arch/arm64/include/generated/asm/unwind_user.h
+  WRAP    arch/arm64/include/generated/asm/vga.h
+  WRAP    arch/arm64/include/generated/asm/video.h
+  SYSTBL  arch/arm64/include/generated/asm/syscall_table_32.h
+  SYSTBL  arch/arm64/include/generated/asm/syscall_table_64.h
+  SYSHDR  arch/arm64/include/generated/asm/unistd_32.h
+  SYSHDR  arch/arm64/include/generated/asm/unistd_compat_32.h
+  UPD     include/generated/uapi/linux/version.h
+  UPD     include/generated/utsrelease.h
+  UPD     include/generated/compile.h
+  GEN     arch/arm64/include/generated/asm/cpucap-defs.h
+  GEN     arch/arm64/include/generated/asm/kernel-hwcap.h
+  GEN     arch/arm64/include/generated/asm/sysreg-defs.h
+  CC      scripts/mod/empty.o
+  HOSTCC  scripts/mod/mk_elfconfig
+  MKELF   scripts/mod/elfconfig.h
+  HOSTCC  scripts/mod/modpost.o
+  CC      scripts/mod/devicetable-offsets.s
+  UPD     scripts/mod/devicetable-offsets.h
+  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/mod/sumversion.o
+  HOSTCC  scripts/mod/symsearch.o
+  HOSTLD  scripts/mod/modpost
+  UPD     include/generated/timeconst.h
+  CC      kernel/bounds.s
+  UPD     include/generated/bounds.h
+  CC      arch/arm64/kernel/asm-offsets.s
+  UPD     include/generated/asm-offsets.h
+  CC      kernel/sched/rq-offsets.s
+  UPD     include/generated/rq-offsets.h
+  CALL    /work/builds/tbx505x/module-audit-01/patch-review-01/source/scripts/checksyscalls.sh 
+  CHKSHA1 /work/builds/tbx505x/module-audit-01/patch-review-01/source/include/linux/atomic/atomic-arch-fallback.h
+  CHKSHA1 /work/builds/tbx505x/module-audit-01/patch-review-01/source/include/linux/atomic/atomic-instrumented.h
+  CHKSHA1 /work/builds/tbx505x/module-audit-01/patch-review-01/source/include/linux/atomic/atomic-long.h
+  LDS     arch/arm64/kernel/vdso/vdso.lds
+  CC      arch/arm64/kernel/vdso/vgettimeofday.o
+  AS      arch/arm64/kernel/vdso/note.o
+  AS      arch/arm64/kernel/vdso/sigreturn.o
+  CC      arch/arm64/kernel/vdso/vgetrandom.o
+  AS      arch/arm64/kernel/vdso/vgetrandom-chacha.o
+  LD      arch/arm64/kernel/vdso/vdso.so.dbg
+  VDSOSYM include/generated/vdso-offsets.h
+  OBJCOPY arch/arm64/kernel/vdso/vdso.so
+  LDS     arch/arm64/kernel/vdso32/vdso.lds
+  CC32    arch/arm64/kernel/vdso32/note.o
+  CC32    arch/arm64/kernel/vdso32/vgettimeofday.o
+  LD32    arch/arm64/kernel/vdso32/vdso.so.raw
+  HOSTCC  arch/arm64/kernel/vdso32/../../../arm/vdso/vdsomunge
+  MUNGE   arch/arm64/kernel/vdso32/vdso32.so.dbg
+  OBJCOPY arch/arm64/kernel/vdso32/vdso.so
+  DESCEND bpf/resolve_btfids
+  MKDIR     /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/
+  GEN     /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/bpf_helper_defs.h
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/bpf.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/nlattr.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/btf.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf_utils.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/netlink.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/bpf_prog_linfo.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf_probes.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/hashmap.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/btf_dump.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/ringbuf.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/strset.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/linker.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/gen_loader.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/relo_core.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/usdt.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/zip.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/elf.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/features.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/btf_iter.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/btf_relocate.o
+  LD      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf-in.o
+  LINK    /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf/libbpf.a
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/libbpf.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/btf.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/libbpf_common.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/libbpf_legacy.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf_helpers.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf_tracing.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf_endian.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf_core_read.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/skel_internal.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/libbpf_version.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/usdt.bpf.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libbpf//include/bpf/bpf_helper_defs.h
+  INSTALL libbpf_headers
+  MKDIR     /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids//libsubcmd
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/exec-cmd.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/help.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/pager.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/parse-options.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/run-command.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/sigchain.o
+  CC      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/subcmd-config.o
+  LD      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/libsubcmd-in.o
+  AR      /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd/libsubcmd.a
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd//include/subcmd/exec-cmd.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd//include/subcmd/help.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd//include/subcmd/pager.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd//include/subcmd/parse-options.h
+  INSTALL /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/libsubcmd//include/subcmd/run-command.h
+  INSTALL libsubcmd_headers
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/main.o
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/rbtree.o
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/zalloc.o
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/string.o
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/ctype.o
+  HOSTCC  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/str_error_r.o
+  HOSTLD  /work/builds/tbx505x/module-audit-01/patch-review-01/out/tools/bpf/resolve_btfids/resolve_btfids-in.o
+  LINK     resolve_btfids
+  LDS     scripts/module.lds
+make[1]: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/out'
+make: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'
+make[1]: Entering directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source/drivers/gpu/drm/msm'
+  CC [M]  msm_debugfs.o
+  CC [M]  msm_drv.o
+  CC [M]  msm_fence.o
+  CC [M]  msm_gem.o
+  CC [M]  msm_gem_prime.o
+  CC [M]  msm_gem_shrinker.o
+  CC [M]  msm_gem_submit.o
+  CC [M]  msm_gem_vma.o
+  CC [M]  msm_gpu.o
+  CC [M]  msm_gpu_devfreq.o
+  CC [M]  msm_io_utils.o
+  CC [M]  msm_iommu.o
+  CC [M]  msm_perf.o
+  CC [M]  msm_rd.o
+  CC [M]  msm_ringbuffer.o
+  CC [M]  msm_submitqueue.o
+  CC [M]  msm_syncobj.o
+  CC [M]  msm_gpu_tracepoints.o
+  CC [M]  msm_atomic.o
+  CC [M]  msm_atomic_tracepoints.o
+  CC [M]  msm_fb.o
+  CC [M]  msm_kms.o
+  CC [M]  msm_fbdev.o
+  GENHDR  generated/a2xx.xml.h
+  GENHDR  generated/a3xx.xml.h
+  GENHDR  generated/a4xx.xml.h
+  GENHDR  generated/a5xx.xml.h
+  GENHDR  generated/a6xx.xml.h
+  GENHDR  generated/a6xx_descriptors.xml.h
+  GENHDR  generated/a6xx_enums.xml.h
+  GENHDR  generated/a6xx_perfcntrs.xml.h
+  GENHDR  generated/a7xx_enums.xml.h
+  GENHDR  generated/a7xx_perfcntrs.xml.h
+  GENHDR  generated/a8xx_enums.xml.h
+  GENHDR  generated/a6xx_gmu.xml.h
+  GENHDR  generated/adreno_common.xml.h
+  GENHDR  generated/adreno_pm4.xml.h
+  GENHDR  generated/dsi_phy_7nm.xml.h
+  GENHDR  generated/dsi_phy_10nm.xml.h
+  GENHDR  generated/dsi_phy_14nm.xml.h
+  GENHDR  generated/dsi_phy_20nm.xml.h
+  GENHDR  generated/dsi_phy_28nm_8960.xml.h
+  GENHDR  generated/dsi_phy_28nm.xml.h
+  GENHDR  generated/dsi.xml.h
+  GENHDR  generated/hdmi.xml.h
+  GENHDR  generated/mdp4.xml.h
+  GENHDR  generated/mdp5.xml.h
+  GENHDR  generated/mdp_common.xml.h
+  GENHDR  generated/mdss.xml.h
+  GENHDR  generated/sfpb.xml.h
+  CC [M]  adreno/adreno_device.o
+  CC [M]  adreno/adreno_gpu.o
+  CC [M]  adreno/a2xx_catalog.o
+  CC [M]  adreno/a2xx_gpu.o
+  CC [M]  adreno/a3xx_catalog.o
+  CC [M]  adreno/a2xx_gpummu.o
+  CC [M]  adreno/a3xx_gpu.o
+  CC [M]  adreno/a4xx_catalog.o
+  CC [M]  adreno/a4xx_gpu.o
+  CC [M]  adreno/a5xx_catalog.o
+  CC [M]  adreno/a5xx_gpu.o
+  CC [M]  adreno/a5xx_power.o
+  CC [M]  adreno/a5xx_preempt.o
+  CC [M]  adreno/a6xx_catalog.o
+  CC [M]  adreno/a6xx_gpu.o
+  CC [M]  adreno/a6xx_gmu.o
+  CC [M]  adreno/a6xx_hfi.o
+  CC [M]  adreno/a6xx_preempt.o
+  CC [M]  adreno/a8xx_gpu.o
+  CC [M]  adreno/a8xx_preempt.o
+  CC [M]  adreno/a5xx_debugfs.o
+  CC [M]  adreno/a6xx_gpu_state.o
+  CC [M]  disp/mdp5/mdp5_cfg.o
+  CC [M]  disp/mdp5/mdp5_cmd_encoder.o
+  CC [M]  disp/mdp5/mdp5_ctl.o
+  CC [M]  disp/mdp5/mdp5_crtc.o
+  CC [M]  disp/mdp5/mdp5_encoder.o
+  CC [M]  disp/mdp5/mdp5_irq.o
+  CC [M]  disp/mdp5/mdp5_kms.o
+  CC [M]  disp/mdp5/mdp5_pipe.o
+  CC [M]  disp/mdp5/mdp5_mixer.o
+  CC [M]  disp/mdp5/mdp5_plane.o
+  CC [M]  disp/mdp5/mdp5_smp.o
+  CC [M]  disp/dpu1/dpu_core_perf.o
+  CC [M]  disp/dpu1/dpu_crtc.o
+  CC [M]  disp/dpu1/dpu_encoder.o
+  CC [M]  disp/dpu1/dpu_encoder_phys_cmd.o
+  CC [M]  disp/dpu1/dpu_encoder_phys_vid.o
+  CC [M]  disp/dpu1/dpu_encoder_phys_wb.o
+  CC [M]  disp/dpu1/dpu_formats.o
+  CC [M]  disp/dpu1/dpu_hw_catalog.o
+  CC [M]  disp/dpu1/dpu_hw_cdm.o
+  CC [M]  disp/dpu1/dpu_hw_ctl.o
+  CC [M]  disp/dpu1/dpu_hw_cwb.o
+  CC [M]  disp/dpu1/dpu_hw_dsc.o
+  CC [M]  disp/dpu1/dpu_hw_dsc_1_2.o
+  CC [M]  disp/dpu1/dpu_hw_interrupts.o
+  CC [M]  disp/dpu1/dpu_hw_intf.o
+  CC [M]  disp/dpu1/dpu_hw_lm.o
+  CC [M]  disp/dpu1/dpu_hw_pingpong.o
+  CC [M]  disp/dpu1/dpu_hw_sspp.o
+  CC [M]  disp/dpu1/dpu_hw_sspp_v13.o
+  CC [M]  disp/dpu1/dpu_hw_dspp.o
+  CC [M]  disp/dpu1/dpu_hw_merge3d.o
+  CC [M]  disp/dpu1/dpu_hw_top.o
+  CC [M]  disp/dpu1/dpu_hw_util.o
+  CC [M]  disp/dpu1/dpu_hw_vbif.o
+  CC [M]  disp/dpu1/dpu_hw_wb.o
+  CC [M]  disp/dpu1/dpu_kms.o
+  CC [M]  disp/dpu1/dpu_plane.o
+  CC [M]  disp/dpu1/dpu_rm.o
+  CC [M]  disp/dpu1/dpu_vbif.o
+  CC [M]  disp/dpu1/dpu_writeback.o
+  CC [M]  msm_mdss.o
+  CC [M]  disp/mdp_format.o
+  CC [M]  disp/mdp_kms.o
+  CC [M]  disp/msm_disp_snapshot.o
+  CC [M]  disp/msm_disp_snapshot_util.o
+  CC [M]  dsi/dsi.o
+  CC [M]  dsi/dsi_cfg.o
+  CC [M]  dsi/dsi_host.o
+  CC [M]  dsi/dsi_manager.o
+  CC [M]  dsi/phy/dsi_phy.o
+  CC [M]  dsi/phy/dsi_phy_12nm.o
+  CC [M]  dsi/phy/dsi_phy_28nm.o
+  LD [M]  msm.o
+  MODPOST Module.symvers
+  CC [M]  msm.mod.o
+  CC [M]  .module-common.o
+  LD [M]  msm.ko
+  BTF [M] msm.ko
+make[1]: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source/drivers/gpu/drm/msm'
+make: Leaving directory '/work/builds/tbx505x/module-audit-01/patch-review-01/source'

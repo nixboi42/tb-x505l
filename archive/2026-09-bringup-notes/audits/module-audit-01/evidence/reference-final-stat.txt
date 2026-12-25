@@ -1,0 +1,3 @@
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/msm.ko mtime=2026-09-20 18:50:04.000000000 +0300 ctime=2026-09-26 21:20:30.318000279 +0300
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/panel-inx-ili9881c-800p.ko mtime=2026-09-20 18:50:05.000000000 +0300 ctime=2026-09-26 21:20:30.318000279 +0300
+/work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/ubwc_config.ko mtime=2026-09-20 18:50:05.000000000 +0300 ctime=2026-09-26 21:20:30.318000279 +0300

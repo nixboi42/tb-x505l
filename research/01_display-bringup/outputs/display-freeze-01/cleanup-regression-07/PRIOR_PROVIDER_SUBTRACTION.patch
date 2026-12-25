@@ -1,0 +1,253 @@
+--- a/drivers/gpu/drm/msm/dsi/tbx_probe04_trace.h
++++ b/drivers/gpu/drm/msm/dsi/tbx_probe04_trace.h
+@@ -1,16 +1,13 @@
+ /* SPDX-License-Identifier: GPL-2.0-only */
+ /* Temporary TB-X505X probe04 observations. No hardware writes. */
+-#include <linux/kprobes.h>
+ #include <linux/of_address.h>
+ #include <linux/uaccess.h>
+ 
+ /* These private field offsets are independently checked against LIVE BTF. */
+ #define TBX_CORE_PARENT 64
+ #define TBX_CORE_RATE 88
+-#define TBX_CORE_NEW_RATE 104
+ #define TBX_CORE_ENABLE 140
+ #define TBX_CORE_PREPARE 144
+-#define TBX_RCG_HW 24
+ 
+ static struct msm_dsi_host *tbx04_host;
+ static struct task_struct *tbx04_owner;
+@@ -38,14 +35,6 @@
+ };
+ static struct tbx04_irq_event tbx04_irqs[TBX04_IRQ_CAP];
+ static atomic_t tbx04_irq_used = ATOMIC_INIT(0);
+-
+-struct tbx04_call {
+-	struct tbx04_event *event;
+-	void *request;
+-	u32 offset, polls, samples, first_poll, final_poll, writes, write_value;
+-	u32 invalid;
+-};
+-static struct tbx04_call *tbx04_update;
+ 
+ static u64 tbx04_word(const void *ptr, unsigned int off, size_t size, u32 *invalid)
+ {
+@@ -136,149 +125,12 @@
+ 	e->end_ns = ktime_get_ns();
+ }
+ 
+-enum tbx04_kind { TBX_UPDATE, TBX_RATE, TBX_DETERMINE, TBX_CONFIG, TBX_POLL, TBX_WRITE };
+-struct tbx04_probe { struct kretprobe rp; enum tbx04_kind kind; bool live; };
+-
+-static int tbx04_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
+-{
+-	struct tbx04_probe *p = container_of(get_kretprobe(ri), struct tbx04_probe, rp);
+-	struct tbx04_call *c = (void *)ri->data;
+-	struct msm_dsi_host *h = READ_ONCE(tbx04_host);
+-	void *a0 = (void *)regs_get_kernel_argument(regs,0), *hw, *core;
+-	struct tbx04_event *e;
+-	if (!tbx04_on(h) || !h->tbx_gcc || READ_ONCE(tbx04_owner) != current || in_interrupt())
+-		return 1;
+-	memset(c,0,sizeof(*c));
+-	if (p->kind == TBX_POLL || p->kind == TBX_WRITE) {
+-		if (!tbx04_update || regs_get_kernel_argument(regs,1) != tbx04_update->offset)
+-			return 1;
+-		/* Count entries, but install return hooks for only TWO read samples.
+-		 * This avoids 500 return traps and never prints in the poll path.
+-		 * Counter is regmap_read entry attempts, not successful-return count.
+-		 * regmap_update_bits uses its own internal _regmap_read.
+-		 */
+-		if (p->kind == TBX_POLL && ++tbx04_update->polls > 2)
+-			return 1;
+-		c->request = (void *)regs_get_kernel_argument(regs,2);
+-		return 0;
+-	}
+-	if (p->kind == TBX_UPDATE || p->kind == TBX_CONFIG) {
+-		c->offset = tbx04_word(a0,0,4,&c->invalid);
+-		hw = (char *)a0 + TBX_RCG_HW;
+-	} else {
+-		hw = a0;
+-		c->offset = tbx04_word((char *)hw-TBX_RCG_HW,0,4,&c->invalid);
+-	}
+-	if (c->offset != 0x4d000 && c->offset != 0x4d044)
+-		return 1;
+-	e = tbx04_reserve(h,"provider");
+-	if (!e) return 1;
+-	c->event = e;
+-	e->kind = 2;
+-	e->fn = p->rp.kp.symbol_name;
+-	e->offset = c->offset;
+-	e->invalid = c->invalid;
+-	core = (void *)tbx04_word(hw,0,8,&e->invalid);
+-	e->old_rate = tbx04_word(core,TBX_CORE_RATE,8,&e->invalid);
+-	e->calculated = tbx04_word(core,TBX_CORE_NEW_RATE,8,&e->invalid);
+-	if (core) {
+-		const void *name = (void *)tbx04_word(core,0,8,&e->invalid);
+-		/* Bounded nofault copy; never dereference an unvalidated name in printk. */
+-		if (!name || copy_from_kernel_nofault(e->clock,name,sizeof(e->clock)-1)) e->invalid++;
+-	}
+-	if (p->kind == TBX_RATE) {
+-		e->requested = regs_get_kernel_argument(regs,1);
+-		e->parent_rate = regs_get_kernel_argument(regs,2);
+-	}
+-	if (p->kind == TBX_DETERMINE) {
+-		c->request = (void *)regs_get_kernel_argument(regs,1);
+-		e->requested = tbx04_word(c->request,8,8,&e->invalid);
+-	}
+-	if (c->offset == 0x4d000)
+-		tbx04_rcg(h,c->offset,e->before);
+-	else {
+-		e->before[0] = readl(h->tbx_gcc+c->offset);
+-		e->before[1] = readl(h->tbx_gcc+c->offset+4);
+-	}
+-	if (p->kind == TBX_UPDATE)
+-		WRITE_ONCE(tbx04_update,c);
+-	return 0;
+-}
+-
+-static int tbx04_return(struct kretprobe_instance *ri, struct pt_regs *regs)
+-{
+-	struct tbx04_probe *p = container_of(get_kretprobe(ri), struct tbx04_probe, rp);
+-	struct tbx04_call *c = (void *)ri->data;
+-	struct msm_dsi_host *h = READ_ONCE(tbx04_host);
+-	struct tbx04_event *e = c->event;
+-	int ret = (int)regs_return_value(regs);
+-	if (p->kind == TBX_POLL) {
+-		if (tbx04_update && !ret) {
+-			u32 value = tbx04_word(c->request,0,4,&tbx04_update->invalid);
+-			if (!tbx04_update->samples++) tbx04_update->first_poll=value;
+-			tbx04_update->final_poll=value;
+-		}
+-		return 0;
+-	}
+-	if (p->kind == TBX_WRITE) {
+-		if (tbx04_update && !ret) {
+-			tbx04_update->writes++;
+-			tbx04_update->write_value=(u32)(unsigned long)c->request;
+-		}
+-		return 0;
+-	}
+-	if (!h || !h->tbx_gcc || !e) return 0;
+-	if (c->offset == 0x4d000) tbx04_rcg(h,c->offset,e->after);
+-	else { e->after[0]=readl(h->tbx_gcc+c->offset); e->after[1]=readl(h->tbx_gcc+c->offset+4); }
+-	if (p->kind == TBX_DETERMINE) {
+-		e->calculated=tbx04_word(c->request,8,8,&e->invalid);
+-		e->parent_rate=tbx04_word(c->request,32,8,&e->invalid);
+-	}
+-	e->ret = ret;
+-	e->polls = c->polls;
+-	e->first_poll = c->first_poll;
+-	e->final_poll = c->final_poll; /* second actual read, NOT the final polling read */
+-	e->writes = c->writes;
+-	e->write_value = c->write_value;
+-	e->invalid += c->invalid;
+-	e->end_ns = ktime_get_ns();
+-	if (p->kind == TBX_UPDATE) WRITE_ONCE(tbx04_update,NULL);
+-	return 0;
+-}
+-
+-#define TBX_PROBE(name,k) { .rp = { .kp.symbol_name=name, .kp.flags=KPROBE_FLAG_DISABLED, .entry_handler=tbx04_entry, .handler=tbx04_return, .data_size=sizeof(struct tbx04_call), .maxactive=16 }, .kind=k }
+-static struct tbx04_probe tbx04_probes[] = {
+-	TBX_PROBE("update_config",TBX_UPDATE),
+-	TBX_PROBE("clk_pixel_set_rate",TBX_RATE),
+-	TBX_PROBE("clk_byte2_set_rate",TBX_RATE),
+-	TBX_PROBE("clk_byte2_determine_rate",TBX_DETERMINE),
+-	TBX_PROBE("clk_pixel_determine_rate",TBX_DETERMINE),
+-	TBX_PROBE("clk_rcg2_configure",TBX_CONFIG),
+-	TBX_PROBE("regmap_read",TBX_POLL),
+-	TBX_PROBE("regmap_mmio_write",TBX_WRITE),
+-};
+-
+ static void tbx04_cleanup(void *data)
+ {
+ 	struct msm_dsi_host *h = data;
+-	int i;
+ 	WRITE_ONCE(tbx04_owner,NULL);
+-	for (i=0;i<ARRAY_SIZE(tbx04_probes);i++)
+-		if (tbx04_probes[i].live) { unregister_kretprobe(&tbx04_probes[i].rp); tbx04_probes[i].live=false; }
+ 	if (h->tbx_gcc) { iounmap(h->tbx_gcc); h->tbx_gcc=NULL; }
+ 	WRITE_ONCE(tbx04_host,NULL);
+-}
+-
+-/* Called only before/after the transfer, outside all provider locks. */
+-static void tbx04_arm(bool enable)
+-{
+-	int i, ret, failed=0;
+-	for (i=0; i<ARRAY_SIZE(tbx04_probes); i++) {
+-		if (!tbx04_probes[i].live) continue;
+-		ret = enable ? enable_kprobe(&tbx04_probes[i].rp.kp) : disable_kprobe(&tbx04_probes[i].rp.kp);
+-		failed += !!ret;
+-	}
+-	pr_info("TBX505X_TRACE: stage=hook_window enable=%u hooks=%zu failed=%d\n",enable,ARRAY_SIZE(tbx04_probes),failed);
+ }
+ 
+ static void tbx04_flush(void)
+@@ -287,11 +139,7 @@
+ 	/* Never flush in a provider/IRQ callback or before packet2 finishes. */
+ 	for (i=0; i<tbx04_used; i++) {
+ 		struct tbx04_event *e = &tbx04_events[i];
+-		if (e->kind == 2) {
+-			pr_info("TBX505X_TRACE: dsi0 seq=%u stage=provider window=%s order=%u fn=%s clock=%s rcg=%#x ns=%llu end_ns=%llu cpu=%u pid=%u requested=%llu before_rate=%llu calculated=%llu parent_rate=%llu ret=%d before_cmd=%#x before_cfg=%#x before_m=%#x before_n=%#x before_d=%#x after_cmd=%#x after_cfg=%#x after_m=%#x after_n=%#x after_d=%#x read_entries=%u first_read=%#x second_read=%#x mmio_writes=%u write_value=%#x invalid=%u\n",
+-				e->seq,e->window,e->order,e->fn,e->clock,e->offset,e->ns,e->end_ns,e->cpu,e->pid,e->requested,e->old_rate,e->calculated,e->parent_rate,e->ret,
+-				e->before[0],e->before[1],e->before[2],e->before[3],e->before[4],e->after[0],e->after[1],e->after[2],e->after[3],e->after[4],e->polls,e->first_poll,e->final_poll,e->writes,e->write_value,e->invalid);
+-		} else {
++		{
+ 			u32 *p = e->after, *b = e->byte, *c = e->cbcr, *d = e->dsi, *f = e->phy;
+ 			pr_info("TBX505X_TRACE: dsi0 seq=%u stage=%s window=%s order=%u ns=%llu end_ns=%llu cpu=%u pid=%u ret=%d invalid=%u p_cmd=%#x p_cfg=%#x p_m=%#x p_n=%#x p_d=%#x p_update=%u p_src=%u p_hid=%u b_cmd=%#x b_cfg=%#x b_update=%u b_src=%u b_hid=%u pc_cbcr=%#x pc_en=%u pc_off=%u pc_fsm=%u bc_cbcr=%#x bc_en=%u bc_off=%u bc_fsm=%u ec_cbcr=%#x ec_en=%u ec_off=%u ec_fsm=%u ahb_cbcr=%#x axi_cbcr=%#x mdp_cbcr=%#x\n",
+ 				e->seq,e->stage,e->window,e->order,e->ns,e->end_ns,e->cpu,e->pid,e->ret,e->invalid,p[0],p[1],p[2],p[3],p[4],p[0]&1,(p[1]>>8)&7,p[1]&31,b[0],b[1],b[0]&1,(b[1]>>8)&7,b[1]&31,c[0],c[0]&1,c[0]>>31,(c[0]>>28)&7,c[1],c[1]&1,c[1]>>31,(c[1]>>28)&7,c[2],c[2]&1,c[2]>>31,(c[2]>>28)&7,c[3],c[4],c[5]);
+@@ -305,14 +153,11 @@
+ 		pr_info("TBX505X_TRACE: dsi0 seq=%u stage=irq_snapshot irq_order=%u ns=%llu raw=%#x done=%u mask=%u post_ack=%#x status0=%#x clk_status=%#x cmd_pclk=%u stat0=%#x lock=%u\n",e->seq,i,e->ns,e->raw,!!(e->raw&DSI_IRQ_CMD_DMA_DONE),!!(e->raw&DSI_IRQ_MASK_CMD_DMA_DONE),e->post_ack,e->status,e->clocks,(e->clocks>>13)&1,e->stat0,(e->stat0>>1)&1);
+ 	}
+ 	pr_info("TBX505X_TRACE: stage=probe04_capture records=%u dropped=%u irq_records=%d cap=%u\n",tbx04_used,tbx04_dropped,atomic_read(&tbx04_irq_used),TBX04_CAP);
+-	for (i=0; i<ARRAY_SIZE(tbx04_probes); i++)
+-		pr_info("TBX505X_TRACE: stage=hook_missed fn=%s entry_missed=%lu return_missed=%d\n",tbx04_probes[i].rp.kp.symbol_name,tbx04_probes[i].rp.kp.nmissed,tbx04_probes[i].rp.nmissed);
+ }
+ 
+ static void tbx04_begin(struct msm_dsi_host *h)
+ {
+ 	if (!tbx04_on(h) || h != READ_ONCE(tbx04_host)) return;
+-	tbx04_arm(true);
+ 	WRITE_ONCE(tbx04_owner,current);
+ 	tbx04_window = "transfer";
+ 	tbx04_snapshot(h,"transfer_entry",0);
+@@ -323,7 +168,6 @@
+ 	if (h != READ_ONCE(tbx04_host) || h->tbx_trace_seq < 1 || h->tbx_trace_seq > 2) return;
+ 	tbx04_snapshot(h,"transfer_exit",ret);
+ 	WRITE_ONCE(tbx04_owner,NULL);
+-	tbx04_arm(false);
+ 	if (h->tbx_trace_seq == 2 || ret < 0) tbx04_flush();
+ }
+ 
+@@ -372,17 +216,7 @@
+ {
+ 	struct device_node *np;
+ 	struct resource res;
+-	int i, ret, ok=0;
+-	resource_size_t size;
+-	/* Compile-time confirmation of LIVE BTF public callback layouts. */
+-	BUILD_BUG_ON(sizeof(struct kprobe) != 120);
+-	BUILD_BUG_ON(sizeof(struct kretprobe) != 160);
+-	BUILD_BUG_ON(offsetof(struct kretprobe_instance,data) != 48);
+-	BUILD_BUG_ON(offsetof(struct kretprobe,handler) != 120);
+-	BUILD_BUG_ON(offsetof(struct kretprobe,entry_handler) != 128);
+-	BUILD_BUG_ON(offsetof(struct kretprobe_instance,rph) != 24);
+-	BUILD_BUG_ON(offsetof(struct kretprobe,rph) != 152);
+-	BUILD_BUG_ON(offsetof(struct kretprobe_holder,rp) != 0);
++	int ret;
+ 	if (h->id != 0 || tbx04_host) return;
+ 	np=of_find_compatible_node(NULL,NULL,"qcom,gcc-sdm439");
+ 	if (!np) return;
+@@ -394,12 +228,4 @@
+ 	WRITE_ONCE(tbx04_host,h);
+ 	ret=devm_add_action_or_reset(&h->pdev->dev,tbx04_cleanup,h);
+ 	if (ret) return; /* diagnostic only: never alter the MSM init result */
+-	for (i=0;i<ARRAY_SIZE(tbx04_probes);i++) {
+-		ret=register_kretprobe(&tbx04_probes[i].rp);
+-		tbx04_probes[i].live=!ret;
+-		ok+=!ret;
+-		pr_info("TBX505X_TRACE: stage=hook fn=%s ret=%d\n",tbx04_probes[i].rp.kp.symbol_name,ret);
+-	}
+-	size=resource_size(&res);
+-	pr_info("TBX505X_TRACE: stage=probe04_ready ready=%u hooks=%d gcc_base=%pa gcc_size=%pa deferred=1 cap=%u poll_returns_max=2\n",ok==ARRAY_SIZE(tbx04_probes),ok,&res.start,&size,TBX04_CAP);
+-}
++}

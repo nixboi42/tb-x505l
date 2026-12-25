@@ -1,0 +1,629 @@
+--- a/drivers/gpu/drm/msm/msm_atomic.c
++++ b/drivers/gpu/drm/msm/msm_atomic.c
+@@ -6,60 +6,11 @@
+ 
+ #include <drm/drm_atomic_uapi.h>
+ #include <drm/drm_vblank.h>
+-#include <drm/drm_framebuffer.h>
+-#include <drm/drm_connector.h>
+ 
+ #include "msm_atomic_trace.h"
+ #include "msm_drv.h"
+ #include "msm_gem.h"
+ #include "msm_kms.h"
+-#include "tbx_probe06.h"
+-#include "tbx_probe07.h"
+-
+-static void tbx07_atomic_fb(struct drm_atomic_state *state, const char *where)
+-{
+-	struct drm_plane *plane;
+-	struct drm_plane_state *newp;
+-	int i;
+-	for_each_new_plane_in_state(state, plane, newp, i)
+-		if (newp->fb && newp->crtc && newp->visible)
+-			msm_tbx07_fb_sample(newp->fb, where, U64_MAX);
+-}
+-
+-static void tbx06_atomic_state(struct drm_atomic_state *state, const char *where)
+-{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	struct drm_crtc *crtc;
+-	struct drm_crtc_state *oldc, *newc;
+-	struct drm_plane *plane;
+-	struct drm_plane_state *oldp, *newp;
+-	struct drm_connector *conn;
+-	struct drm_connector_state *oldn, *newn;
+-	int i;
+-
+-	if (!tbx06_take(&shots, 4))
+-		return;
+-	for_each_oldnew_crtc_in_state(state, crtc, oldc, newc, i) {
+-		struct drm_display_mode *m = &newc->mode, *a = &newc->adjusted_mode;
+-		TBX06_LOG("stage=atomic where=%s crtc=%u old_active=%d active=%d enable=%d changed=%d mode=%d,%d,%d,%d,%d,%d,%d,%d,%d flags=%x adjusted=%d,%d,%d,%d,%d,%d,%d,%d,%d aflags=%x refresh=%d",
+-			where, crtc->base.id, oldc->active, newc->active, newc->enable, newc->mode_changed,
+-			m->hdisplay, m->hsync_start, m->hsync_end, m->htotal, m->vdisplay, m->vsync_start, m->vsync_end, m->vtotal, m->clock, m->flags,
+-			a->hdisplay, a->hsync_start, a->hsync_end, a->htotal, a->vdisplay, a->vsync_start, a->vsync_end, a->vtotal, a->clock, a->flags, drm_mode_vrefresh(a));
+-	}
+-	for_each_oldnew_connector_in_state(state, conn, oldn, newn, i)
+-		TBX06_LOG("stage=connector where=%s conn=%u status=%d crtc=%u encoder=%u", where, conn->base.id, conn->status,
+-			newn->crtc ? newn->crtc->base.id : 0, newn->best_encoder ? newn->best_encoder->base.id : 0);
+-	for_each_oldnew_plane_in_state(state, plane, oldp, newp, i) {
+-		struct drm_framebuffer *fb = newp->fb;
+-		if (!fb)
+-			continue;
+-		TBX06_LOG("stage=plane where=%s plane=%u crtc=%u visible=%d fb=%u dim=%ux%u fmt=%p4cc mod=%llx pitch=%u offset=%u src=%u,%u,%u,%u dst=%d,%d,%u,%u zpos=%u alpha=%u bo=%px",
+-			where, plane->base.id, newp->crtc ? newp->crtc->base.id : 0, newp->visible, fb->base.id,
+-			fb->width, fb->height, &fb->format->format, (unsigned long long)fb->modifier, fb->pitches[0], fb->offsets[0],
+-			newp->src_x, newp->src_y, newp->src_w, newp->src_h, newp->crtc_x, newp->crtc_y, newp->crtc_w, newp->crtc_h,
+-			newp->normalized_zpos, newp->alpha, msm_framebuffer_bo(fb, 0));
+-	}
+-}
+ 
+ /*
+  * Helpers to control vblanks while we flush.. basically just to ensure
+@@ -269,8 +220,6 @@
+ 	bool async = can_do_async(state, &async_crtc);
+ 
+ 	trace_msm_atomic_commit_tail_start(async, crtc_mask);
+-	tbx06_atomic_state(state, "tail_entry");
+-	tbx07_atomic_fb(state, "before_native_input");
+ 
+ 	kms->funcs->enable_commit(kms);
+ 
+@@ -298,8 +247,6 @@
+ 	drm_atomic_helper_commit_modeset_disables(dev, state);
+ 	drm_atomic_helper_commit_planes(dev, state, 0);
+ 	drm_atomic_helper_commit_modeset_enables(dev, state);
+-	tbx06_atomic_state(state, "modeset_enables_done");
+-	tbx07_atomic_fb(state, "post_modeset_setup");
+ 
+ 	if (async) {
+ 		struct msm_pending_timer *timer =
+@@ -369,7 +316,6 @@
+ 	kms->funcs->complete_commit(kms, crtc_mask);
+ 	unlock_crtcs(kms, crtc_mask);
+ 	kms->funcs->disable_commit(kms);
+-	tbx07_atomic_fb(state, "post_first_commit");
+ 
+ 	drm_atomic_helper_commit_hw_done(state);
+ 	drm_atomic_helper_cleanup_planes(dev, state);
+--- a/drivers/gpu/drm/msm/msm_fbdev.c
++++ b/drivers/gpu/drm/msm/msm_fbdev.c
+@@ -16,83 +16,6 @@
+ #include "msm_drv.h"
+ #include "msm_gem.h"
+ #include "msm_kms.h"
+-#include "tbx_probe06.h"
+-#include "tbx_probe07.h"
+-#include <linux/dma-resv.h>
+-
+-/* Existing pinned map only; at most 576 bytes, no map/pin/cache/fence change. */
+-void msm_tbx07_fb_sample(struct drm_framebuffer *fb, const char *where, u64 known_iova)
+-{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	static struct drm_gem_object *iova_bo;
+-	static u32 iova_fb;
+-	static u64 saved_iova;
+-	struct drm_gem_object *bo;
+-	struct msm_gem_object *m;
+-	u8 data[9][64];
+-	u64 offsets[9], begin, end, iova = U64_MAX;
+-	u32 hash = 2166136261U, nz_bytes = 0, nz_rgb = 0, valid = 0;
+-	u32 xs[3], ys[3];
+-	unsigned int x, y, i, j;
+-	void *map;
+-
+-	if (!fb || in_interrupt() || !tbx06_take(&shots, 6))
+-		return;
+-	bo = msm_framebuffer_bo(fb, 0);
+-	if (!bo || fb->format->format != DRM_FORMAT_XRGB8888 || fb->modifier ||
+-	    fb->width < 16 || !fb->height || !dma_resv_trylock(bo->resv)) {
+-		TBX07_LOG("stage=fb_sample where=%s fb=%u sample=SKIP reason=format_or_lock ns=%llu",
+-			where, fb->base.id, (unsigned long long)ktime_get_ns());
+-		return;
+-	}
+-	m = to_msm_bo(bo);
+-	map = m->vaddr;
+-	if (!map || IS_ERR(map) || !m->vmap_count) {
+-		dma_resv_unlock(bo->resv);
+-		TBX07_LOG("stage=fb_sample where=%s fb=%u sample=SKIP reason=no_existing_pinned_map ns=%llu",
+-			where, fb->base.id, (unsigned long long)ktime_get_ns());
+-		return;
+-	}
+-	if (known_iova != U64_MAX) {
+-		iova_bo = bo;
+-		iova_fb = fb->base.id;
+-		saved_iova = known_iova;
+-	}
+-	if (bo == iova_bo && fb->base.id == iova_fb)
+-		iova = saved_iova;
+-	xs[0] = 0;
+-	xs[1] = (fb->width / 2) & ~15U;
+-	xs[2] = fb->width - 16;
+-	ys[0] = 0;
+-	ys[1] = fb->height / 2;
+-	ys[2] = fb->height - 1;
+-	begin = ktime_get_ns();
+-	for (y = 0; y < 3; y++)
+-		for (x = 0; x < 3; x++) {
+-			u64 off = fb->offsets[0] + (u64)ys[y] * fb->pitches[0] + xs[x] * 4;
+-			if (off > bo->size || bo->size - off < 64)
+-				continue;
+-			offsets[valid] = off;
+-			memcpy(data[valid++], map + off, 64);
+-		}
+-	end = ktime_get_ns();
+-	dma_resv_unlock(bo->resv);
+-	for (i = 0; i < valid; i++) {
+-		for (j = 0; j < 64; j++) {
+-			hash = (hash ^ data[i][j]) * 16777619U;
+-			nz_bytes += data[i][j] != 0;
+-		}
+-		for (j = 0; j < 64; j += 4)
+-			nz_rgb += data[i][j] || data[i][j+1] || data[i][j+2];
+-	}
+-	TBX07_LOG("stage=fb_sample where=%s fb=%u bo=%px cpu_map=%px iova=%llx dim=%ux%u fmt=%p4cc pitch=%u size=%zu windows=%u bytes=%u nonzero_bytes=%u nonblack_pixels=%u fnv1a32=%08x begin_ns=%llu end_ns=%llu",
+-		where, fb->base.id, bo, map, (unsigned long long)iova, fb->width, fb->height,
+-		&fb->format->format, fb->pitches[0], bo->size, valid, valid * 64,
+-		nz_bytes, nz_rgb, hash, (unsigned long long)begin, (unsigned long long)end);
+-	for (i = 0; i < valid; i++)
+-		TBX07_LOG("stage=fb_window where=%s fb=%u index=%u offset=%llu bytes64=%64phN",
+-			where, fb->base.id, i, (unsigned long long)offsets[i], data[i]);
+-}
+ 
+ static bool fbdev = true;
+ MODULE_PARM_DESC(fbdev, "Enable fbdev compat layer");
+@@ -105,32 +28,6 @@
+ FB_GEN_DEFAULT_DEFERRED_SYSMEM_OPS(msm_fbdev,
+ 				   drm_fb_helper_damage_range,
+ 				   drm_fb_helper_damage_area)
+-
+-static void msm_fbdev_tbx06_imageblit(struct fb_info *info, const struct fb_image *image)
+-{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	struct drm_fb_helper *helper = info->par;
+-	bool trace = tbx06_take(&shots, 2);
+-	u8 before[8] = {0}, after[8] = {0};
+-	u64 offset = (u64)image->dy * info->fix.line_length + (u64)image->dx * info->var.bits_per_pixel / 8;
+-	bool sample = trace && info->screen_buffer && info->var.bits_per_pixel % 8 == 0 &&
+-		image->dx < info->var.xres && image->dy < info->var.yres &&
+-		offset < info->screen_size && info->screen_size - offset >= sizeof(before);
+-
+-	if (sample)
+-		memcpy(before, info->screen_buffer + offset, sizeof(before));
+-	if (trace)
+-		TBX06_LOG("stage=imageblit_before info=%px fb=%u bo=%px cpu_map=%px flags=%x dim=%ux%u bpp=%u pitch=%u size=%lu dst=%u,%u,%u,%u depth=%u fg=%x bg=%x sample=%d offset=%llu bytes=%8phN",
+-			info, helper->fb->base.id, msm_framebuffer_bo(helper->fb, 0), info->screen_buffer, info->flags,
+-			info->var.xres, info->var.yres, info->var.bits_per_pixel, info->fix.line_length, info->screen_size,
+-			image->dx, image->dy, image->width, image->height, image->depth, image->fg_color, image->bg_color, sample, offset, before);
+-	/* Exactly the original generated rendering + damage callback. */
+-	msm_fbdev_defio_imageblit(info, image);
+-	if (sample)
+-		memcpy(after, info->screen_buffer + offset, sizeof(after));
+-	if (trace)
+-		TBX06_LOG("stage=imageblit_after fb=%u sample=%d offset=%llu bytes=%8phN", helper->fb->base.id, sample, offset, after);
+-}
+ 
+ static int msm_fbdev_mmap(struct fb_info *info, struct vm_area_struct *vma)
+ {
+@@ -163,7 +60,7 @@
+ 	DRM_FB_HELPER_DEFAULT_OPS,
+ 	.fb_fillrect = msm_fbdev_defio_fillrect,
+ 	.fb_copyarea = msm_fbdev_defio_copyarea,
+-	.fb_imageblit = msm_fbdev_tbx06_imageblit,
++	.fb_imageblit = msm_fbdev_defio_imageblit,
+ 	.fb_mmap = msm_fbdev_mmap,
+ 	.fb_destroy = msm_fbdev_fb_destroy,
+ };
+@@ -248,13 +145,6 @@
+ 	fbi->screen_size = bo->size;
+ 	fbi->fix.smem_start = paddr;
+ 	fbi->fix.smem_len = bo->size;
+-	msm_tbx07_fb_sample(fb, "fbdev_setup", paddr);
+-	{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	if (tbx06_take(&shots, 2))
+-		TBX06_LOG("stage=fbdev_alloc fb=%u bo=%px bo_flags=%x size=%zu cpu_map=%px iova=%llx dim=%ux%u fmt=%p4cc pitch=%u bpp=%u fbflags=%x", fb->base.id, bo, to_msm_bo(bo)->flags,
+-			bo->size, fbi->screen_buffer, (unsigned long long)paddr, fb->width, fb->height, &fb->format->format, fb->pitches[0], fbi->var.bits_per_pixel, fbi->flags);
+-	}
+ 
+ 	DBG("par=%p, %dx%d", fbi->par, fbi->var.xres, fbi->var.yres);
+ 	DBG("allocated %dx%d fb", fb->width, fb->height);
+--- a/drivers/gpu/drm/msm/msm_mdss.c
++++ b/drivers/gpu/drm/msm/msm_mdss.c
+@@ -19,7 +19,6 @@
+ #include <linux/soc/qcom/ubwc.h>
+ 
+ #include "msm_kms.h"
+-#include "tbx_probe06.h"
+ 
+ #include <generated/mdss.xml.h>
+ 
+@@ -83,11 +82,6 @@
+ 	chained_irq_enter(chip, desc);
+ 
+ 	interrupts = readl_relaxed(msm_mdss->mmio + REG_MDSS_HW_INTR_STATUS);
+-	if (interrupts & BIT(0)) {
+-		static atomic_t shots = ATOMIC_INIT(0);
+-		if (tbx06_take(&shots, 3))
+-			TBX06_LOG("stage=mdss_display_irq parent_raw=%x child0=1", interrupts);
+-	}
+ 
+ 	while (interrupts) {
+ 		irq_hw_number_t hwirq = fls(interrupts) - 1;
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c
+@@ -7,7 +7,6 @@
+  */
+ 
+ #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
+-#include "../../tbx_probe06.h"
+ #include <linux/sort.h>
+ #include <linux/debugfs.h>
+ #include <linux/ktime.h>
+@@ -579,15 +578,6 @@
+ 		if (lm->ops.setup_blendstage)
+ 			lm->ops.setup_blendstage(lm, mixer[i].hw_lm->idx,
+ 				&stage_cfg[i / PIPES_PER_STAGE]);
+-		{
+-			static atomic_t shots = ATOMIC_INIT(0);
+-			if (tbx06_take(&shots, 4))
+-				TBX06_LOG("stage=lm_ctl crtc=%u lm=%d ctl=%d lm_base=%x ctl_base=%x lm_op=%x lm_out=%x layer=%x layer_ext=%x top=%x flush=%x pending=%x",
+-					crtc->base.id, lm->idx, ctl->idx, lm->cap->base, ctl->caps->base,
+-					DPU_REG_READ(&lm->hw, 0), DPU_REG_READ(&lm->hw, 4),
+-					DPU_REG_READ(&ctl->hw, (lm->idx - LM_0) * 4), DPU_REG_READ(&ctl->hw, 0x40 + (lm->idx - LM_0) * 4),
+-					DPU_REG_READ(&ctl->hw, 0x14), DPU_REG_READ(&ctl->hw, 0x18), ctl->ops.get_pending_flush(ctl));
+-		}
+ 	}
+ }
+ 
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_encoder_phys_vid.c
+@@ -11,32 +11,9 @@
+ #include "dpu_trace.h"
+ #include "disp/msm_disp_snapshot.h"
+ #include "msm_dsc_helper.h"
+-#include "../../tbx_probe06.h"
+-#include "../../dsi/dsi.h"
+-
+-static void tbx06_video_state(struct dpu_encoder_phys *p, const char *where)
+-{
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	struct dpu_hw_intf *intf = p->hw_intf;
+-	struct dpu_hw_ctl *ctl = p->hw_ctl;
+-	void __iomem *top = p->dpu_kms->mmio;
+-	if (!intf || !ctl || !tbx06_take(&shots, 12))
+-		return;
+-	TBX06_LOG("stage=intf where=%s enc=%u crtc=%u intf=%d intf_base=%x ctl=%d state=%d vref=%d pending=%d vsync_count=%d irq=%u underruns=%d top=%x flush=%x pending_flush=%x timing=%x cfg=%x hsync=%x vperiod=%x vpulse=%x vstart=%x vend=%x hctl=%x polarity=%x panel_fmt=%x count_en=%x frame=%u line=%u fetch=%x irq_status=%x irq_en=%x",
+-		where, p->parent->base.id, p->parent->crtc ? p->parent->crtc->base.id : 0, intf->idx, intf->cap->base, ctl->idx,
+-		p->enable_state, p->vblank_refcount, atomic_read(&p->pending_kickoff_cnt), atomic_read(&p->vsync_cnt), p->irq[INTR_IDX_VSYNC], atomic_read(&p->underrun_cnt),
+-		DPU_REG_READ(&ctl->hw, 0x14), DPU_REG_READ(&ctl->hw, 0x18), ctl->ops.get_pending_flush(ctl),
+-		DPU_REG_READ(&intf->hw, 0), DPU_REG_READ(&intf->hw, 4), DPU_REG_READ(&intf->hw, 8), DPU_REG_READ(&intf->hw, 0x0c),
+-		DPU_REG_READ(&intf->hw, 0x14), DPU_REG_READ(&intf->hw, 0x1c), DPU_REG_READ(&intf->hw, 0x24), DPU_REG_READ(&intf->hw, 0x3c),
+-		DPU_REG_READ(&intf->hw, 0x50), DPU_REG_READ(&intf->hw, 0x90), DPU_REG_READ(&intf->hw, 0xa8), DPU_REG_READ(&intf->hw, 0xac), DPU_REG_READ(&intf->hw, 0xb0), DPU_REG_READ(&intf->hw, 0x170),
+-		readl_relaxed(top + 0x14), readl_relaxed(top + 0x10));
+-	if (p->dpu_kms->base.dsi[0])
+-		msm_dsi_host_tbx06_snapshot(p->dpu_kms->base.dsi[0]->host, where);
+-}
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_managed.h>
+-#include "../../tbx_probe07_video.h"
+ 
+ #define DPU_DEBUG_VIDENC(e, fmt, ...) DPU_DEBUG("enc%d intf%d " fmt, \
+ 		(e) && (e)->parent ? \
+@@ -388,13 +365,6 @@
+ 
+ 	dpu_encoder_frame_done_callback(phys_enc->parent, phys_enc,
+ 			DPU_ENCODER_FRAME_EVENT_DONE);
+-	tbx07_video_vsync(phys_enc);
+-	{
+-		static atomic_t callbacks = ATOMIC_INIT(0);
+-		int n = tbx06_event(&callbacks, 8);
+-		if (n == 1 || n == 2 || n == 8)
+-			tbx06_video_state(phys_enc, n == 8 ? "vsync8" : "vsync_first2");
+-	}
+ 
+ 	DPU_ATRACE_END("vblank_irq");
+ }
+@@ -464,11 +434,6 @@
+ 
+ end:
+ 	mutex_unlock(&phys_enc->vblank_ctl_lock);
+-	{
+-		static atomic_t shots = ATOMIC_INIT(0);
+-		if (tbx06_take(&shots, 4))
+-			TBX06_LOG("stage=vblank_control enc=%u intf=%d enable=%d old_ref=%d new_ref=%d irq=%u ret=%d", phys_enc->parent->base.id, phys_enc->hw_intf->idx, enable, refcount, phys_enc->vblank_refcount, phys_enc->irq[INTR_IDX_VSYNC], ret);
+-	}
+ 	if (ret) {
+ 		DRM_ERROR("failed: id:%u intf:%d ret:%d enable:%d refcnt:%d\n",
+ 			  DRMID(phys_enc->parent),
+@@ -535,11 +500,6 @@
+ 	/* ctl_flush & timing engine enable will be triggered by framework */
+ 	if (phys_enc->enable_state == DPU_ENC_DISABLED)
+ 		phys_enc->enable_state = DPU_ENC_ENABLING;
+-	{
+-		static atomic_t shots = ATOMIC_INIT(0);
+-		if (tbx06_take(&shots, 2))
+-			tbx06_video_state(phys_enc, "encoder_enable_done");
+-	}
+ }
+ 
+ static int dpu_encoder_phys_vid_wait_for_tx_complete(
+@@ -582,18 +542,8 @@
+ 		(hw_ctl->ops.get_flush_register(hw_ctl) == 0),
+ 		msecs_to_jiffies(50));
+ 	if (ret <= 0) {
+-		{
+-			static atomic_t shots = ATOMIC_INIT(0);
+-			if (tbx06_take(&shots, 2))
+-				tbx06_video_state(phys_enc, "flush_wait_timeout");
+-		}
+ 		DPU_ERROR("vblank timeout: %x\n", hw_ctl->ops.get_flush_register(hw_ctl));
+ 		return -ETIMEDOUT;
+-	}
+-	{
+-		static atomic_t shots = ATOMIC_INIT(0);
+-		if (tbx06_take(&shots, 2))
+-			tbx06_video_state(phys_enc, "flush_wait_success");
+ 	}
+ 
+ 	return 0;
+@@ -631,7 +581,6 @@
+ 	unsigned long lock_flags;
+ 	int ret;
+ 	struct dpu_hw_intf_status intf_status = {0};
+-	msm_tbx07_video_stop();
+ 
+ 	if (!phys_enc->parent || !phys_enc->parent->dev) {
+ 		DPU_ERROR("invalid encoder/device\n");
+@@ -710,16 +659,12 @@
+ 	 * Video encoders need to turn on their interfaces now
+ 	 */
+ 	if (phys_enc->enable_state == DPU_ENC_ENABLING) {
+-		tbx06_video_state(phys_enc, "before_intf_enable");
+-		tbx07_video_prepare(phys_enc);
+ 		trace_dpu_enc_phys_vid_post_kickoff(DRMID(phys_enc->parent),
+ 				    phys_enc->hw_intf->idx - INTF_0);
+ 		spin_lock_irqsave(phys_enc->enc_spinlock, lock_flags);
+ 		phys_enc->hw_intf->ops.enable_timing(phys_enc->hw_intf, 1);
+ 		spin_unlock_irqrestore(phys_enc->enc_spinlock, lock_flags);
+ 		phys_enc->enable_state = DPU_ENC_ENABLED;
+-		tbx07_video_start(phys_enc);
+-		tbx06_video_state(phys_enc, "after_intf_enable");
+ 	}
+ }
+ 
+@@ -839,7 +784,6 @@
+ 
+ 	dpu_encoder_phys_vid_init_ops(&phys_enc->ops);
+ 	phys_enc->intf_mode = INTF_MODE_VIDEO;
+-	tbx07_video_init(dev, phys_enc);
+ 
+ 	DPU_DEBUG_VIDENC(phys_enc, "created intf idx:%d\n", p->hw_intf->idx);
+ 
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_hw_interrupts.c
+@@ -14,7 +14,6 @@
+ #include "dpu_hw_util.h"
+ #include "dpu_hw_mdss.h"
+ #include "dpu_trace.h"
+-#include "../../tbx_probe06.h"
+ 
+ /*
+  * Register offsets in MDSS register file for the interrupt registers
+@@ -352,11 +351,6 @@
+ 
+ 		/* Read enable mask */
+ 		enable_mask = DPU_REG_READ(&intr->hw, intr->intr_set[reg_idx].en_off);
+-		if (reg_idx == MDP_SSPP_TOP0_INTR && irq_status) {
+-			static atomic_t shots = ATOMIC_INIT(0);
+-			if (tbx06_take(&shots, 4))
+-				TBX06_LOG("stage=display_irq_preclear raw=%x mask=%x vsync0=%d underrun0=%d enabled_vsync0=%d", irq_status, enable_mask, !!(irq_status & BIT(27)), !!(irq_status & BIT(26)), !!(enable_mask & BIT(27)));
+-		}
+ 
+ 		/* and clear the interrupt */
+ 		if (irq_status)
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_kms.c
+@@ -28,7 +28,6 @@
+ #include "disp/msm_disp_snapshot.h"
+ 
+ #include "dpu_core_irq.h"
+-#include "../../tbx_probe06.h"
+ #include "dpu_crtc.h"
+ #include "dpu_encoder.h"
+ #include "dpu_formats.h"
+@@ -441,10 +440,7 @@
+ static void dpu_kms_enable_commit(struct msm_kms *kms)
+ {
+ 	struct dpu_kms *dpu_kms = to_dpu_kms(kms);
+-	int ret = pm_runtime_get_sync(&dpu_kms->pdev->dev);
+-	static atomic_t shots = ATOMIC_INIT(0);
+-	if (tbx06_take(&shots, 2))
+-		TBX06_LOG("stage=dpu_commit_pm ret=%d", ret);
++	pm_runtime_get_sync(&dpu_kms->pdev->dev);
+ }
+ 
+ static void dpu_kms_disable_commit(struct msm_kms *kms)
+--- a/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
++++ b/drivers/gpu/drm/msm/disp/dpu1/dpu_plane.c
+@@ -6,7 +6,6 @@
+  */
+ 
+ #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
+-#include "../../tbx_probe06.h"
+ 
+ #include <linux/debugfs.h>
+ #include <linux/dma-buf.h>
+@@ -1567,16 +1566,6 @@
+ 					   &pstate->pipe_cfg[i], fmt,
+ 					   drm_mode_vrefresh(&crtc->mode),
+ 					   &pstate->layout);
+-		{
+-			static atomic_t shots = ATOMIC_INIT(0);
+-			struct dpu_hw_sspp *s = pstate->pipe[i].sspp;
+-			if (tbx06_take(&shots, 4))
+-				TBX06_LOG("stage=sspp plane=%u fb=%u sspp=%d base=%x visible=%d layout_addr=%x stride=%u srcsize=%x srcxy=%x outsize=%x outxy=%x addr=%x ystride=%x format=%x unpack=%x op=%x",
+-					plane->base.id, fb->base.id, s->idx, s->cap->base, new_state->visible,
+-					pstate->layout.plane_addr[0], pstate->layout.plane_pitch[0],
+-					DPU_REG_READ(&s->hw, 0x00), DPU_REG_READ(&s->hw, 0x08), DPU_REG_READ(&s->hw, 0x0c), DPU_REG_READ(&s->hw, 0x10),
+-					DPU_REG_READ(&s->hw, 0x14), DPU_REG_READ(&s->hw, 0x24), DPU_REG_READ(&s->hw, 0x30), DPU_REG_READ(&s->hw, 0x34), DPU_REG_READ(&s->hw, 0x38));
+-		}
+ 	}
+ 
+ 	if (pstate->needs_qos_remap)
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -22,9 +22,6 @@
+ 
+ #include <video/mipi_display.h>
+ #include "../tbx_probe06.h"
+-#include "../tbx_probe07.h"
+-#include "../tbx_probe08.h"
+-#include "../tbx_probe09.h"
+ 
+ #include <drm/display/drm_dsc_helper.h>
+ #include <drm/drm_of.h>
+@@ -211,125 +208,6 @@
+ 
+ #include "tbx_probe04_trace.h"
+ 
+-/* Powered-host readback only: no clock/CCF operations, data-port reads,
+- * writes, allocation, printk, polling or sleeps.
+- */
+-/* Five audited status reads only; no PLL/RCG/config sweep in fine window. */
+-void msm_dsi_host_tbx08_edge(struct mipi_dsi_host *host, struct tbx08_edge_sample *r)
+-{
+-	struct msm_dsi_host *h = container_of(host, struct msm_dsi_host, base);
+-
+-	if (!READ_ONCE(h->power_on) || !h->ctrl_base)
+-		return;
+-	r->valid = 1;
+-	r->fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
+-	r->fifo_ns = ktime_get_ns();
+-	r->timeout = dsi_read(h, REG_DSI_TIMEOUT_STATUS);
+-	r->timeout_ns = ktime_get_ns();
+-	r->status = dsi_read(h, REG_DSI_STATUS0);
+-	r->intr = dsi_read(h, REG_DSI_INTR_CTRL);
+-	r->lanes = dsi_read(h, REG_DSI_LANE_STATUS);
+-	r->clear_ops = READ_ONCE(h->tbx07_clear_ops);
+-}
+-
+-/* Probe10 Tier1: FIFO and STOP/ULPS only; no electrical HS-active claim. */
+-void msm_dsi_host_tbx09_fifo(struct mipi_dsi_host *host, struct tbx09_edge_sample *r)
+-{
+-	struct msm_dsi_host *h = container_of(host, struct msm_dsi_host, base);
+-
+-	if (!READ_ONCE(h->power_on) || !h->ctrl_base)
+-		return;
+-	r->valid = 1;
+-	r->fifo_begin_ns = ktime_get_ns();
+-	r->fifo = dsi_read(h, REG_DSI_FIFO_STATUS);
+-	r->fifo_ns = ktime_get_ns();
+-	r->lane_begin_ns = ktime_get_ns();
+-	r->lanes = dsi_read(h, REG_DSI_LANE_STATUS);
+-	r->lane_end_ns = ktime_get_ns();
+-	r->clear_ops = READ_ONCE(h->tbx07_clear_ops);
+-}
+-
+-/* One compact first-fault control; acquired maps and existing powered guard.
+- * The caller keeps a distinct timing bracket; no full DSI/PHY sweep here.
+- */
+-void msm_dsi_host_tbx10_control(struct mipi_dsi_host *host, struct tbx07_dsi_sample *r)
+-{
+-	struct msm_dsi_host *h = container_of(host, struct msm_dsi_host, base);
+-
+-	if (!READ_ONCE(h->power_on) || !h->ctrl_base)
+-		return;
+-	r->valid = 1;
+-	r->status = dsi_read(h, REG_DSI_STATUS0);
+-	/* Same previously acquired trace maps/offsets as tbx07_read below. */
+-	if (h->tbx_phy && h->tbx_phy->base) {
+-		r->pll_stat = readl(h->tbx_phy->base + 0x3e0);
+-		r->valid |= 2;
+-	}
+-	if (h->tbx_gcc) {
+-		r->pixel_cmd = readl(h->tbx_gcc + 0x4d000);
+-		r->byte_cmd = readl(h->tbx_gcc + 0x4d044);
+-		r->valid |= 4;
+-	}
+-}
+-
+-void msm_dsi_host_tbx07_read(struct mipi_dsi_host *host, struct tbx07_dsi_sample *r)
+-{
+-	struct msm_dsi_host *h = container_of(host, struct msm_dsi_host, base);
+-
+-	if (!READ_ONCE(h->power_on) || !h->ctrl_base)
+-		return;
+-	r->valid = 1;
+-	/* Sandwich reads: timestamps are read completion, not event onset. */
+-	r->fifo1 = dsi_read(h, REG_DSI_FIFO_STATUS);
+-	r->f1_ns = ktime_get_ns();
+-	r->timeout1 = dsi_read(h, REG_DSI_TIMEOUT_STATUS);
+-	r->t1_ns = ktime_get_ns();
+-	r->fifo2 = dsi_read(h, REG_DSI_FIFO_STATUS);
+-	r->f2_ns = ktime_get_ns();
+-	r->timeout2 = dsi_read(h, REG_DSI_TIMEOUT_STATUS);
+-	r->t2_ns = ktime_get_ns();
+-	r->status = dsi_read(h, REG_DSI_STATUS0);
+-	r->intr = dsi_read(h, REG_DSI_INTR_CTRL);
+-	r->mask = dsi_read(h, REG_DSI_ERR_INT_MASK0);
+-	r->ctrl = dsi_read(h, REG_DSI_CTRL);
+-	r->vid0 = dsi_read(h, REG_DSI_VID_CFG0);
+-	r->vid1 = dsi_read(h, REG_DSI_VID_CFG1);
+-	r->lanes = dsi_read(h, REG_DSI_LANE_STATUS);
+-	r->lane_ctrl = dsi_read(h, REG_DSI_LANE_CTRL);
+-	r->lane_swap = dsi_read(h, REG_DSI_LANE_SWAP_CTRL);
+-	r->phyerr = dsi_read(h, REG_DSI_DLN0_PHY_ERR);
+-	r->ack = dsi_read(h, REG_DSI_ACK_ERR_STATUS);
+-	r->clk = dsi_read(h, REG_DSI_CLK_STATUS);
+-	r->hs_timer = dsi_read(h, REG_DSI_HS_TIMER_CTRL);
+-	r->lp_timer = dsi_read(h, REG_DSI_LP_TIMER_CTRL);
+-	r->eot = dsi_read(h, REG_DSI_EOT_PACKET_CTRL);
+-	r->clkout = dsi_read(h, REG_DSI_CLKOUT_TIMING_CTRL);
+-	r->esc_rate = READ_ONCE(h->esc_clk_rate);
+-	r->clear_ops = READ_ONCE(h->tbx07_clear_ops);
+-	if (h->tbx_phy && h->tbx_phy->base) {
+-		void __iomem *b = h->tbx_phy->base;
+-		r->pll_stat = readl(b + 0x3e0);
+-		r->loop0 = readl(b + 0x060);
+-		r->loop1 = readl(b + 0x2e8);
+-		r->vco_ctrl = readl(b + 0x048);
+-		r->pll_ctrl = readl(b + 0x3f8);
+-		r->pixel_div = readl(b + 0x3b8);
+-		r->ssc0 = readl(b + 0x394);
+-		r->phy_sys = readl(b + 0x3f0);
+-		/* Existing 12nm driver controls, not undocumented HS-active bits. */
+-		r->hstx_clk = readl(b + 0x0c0);
+-		r->hstx0 = readl(b + 0x100);
+-		r->hstx1 = readl(b + 0x140);
+-		r->hstx2 = readl(b + 0x200);
+-		r->hstx3 = readl(b + 0x240);
+-	}
+-	if (h->tbx_gcc) {
+-		r->pixel_cmd = readl(h->tbx_gcc + 0x4d000);
+-		r->pixel_cfg = readl(h->tbx_gcc + 0x4d004);
+-		r->byte_cmd = readl(h->tbx_gcc + 0x4d044);
+-		r->byte_cfg = readl(h->tbx_gcc + 0x4d048);
+-	}
+-}
+ 
+ /* Temporary TB-X505X probe trace; called only with host clocks active. */
+ static void tbx_dsi_trace_regs(struct msm_dsi_host *msm_host, const char *stage)
+@@ -2333,7 +2211,6 @@
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 
+-	msm_tbx07_video_stop();
+ 	DBG("");
+ 	if (msm_host->workqueue) {
+ 		destroy_workqueue(msm_host->workqueue);
+@@ -2892,7 +2769,6 @@
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+ 
+ 	/* Stop only the diagnostic reader before original power/clock changes. */
+-	msm_tbx07_video_stop();
+ 	mutex_lock(&msm_host->dev_mutex);
+ 	if (!msm_host->power_on) {
+ 		DBG("dsi host already off");

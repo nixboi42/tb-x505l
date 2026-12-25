@@ -1,0 +1,41 @@
+PASS	four payload manifest records	
+PASS	copied sdm429-lenovo-tbx505x.dtb	4eeb4cce8d3c4e4614e2b282240229adfdd4d7e5c92df5334b38d751ba2d634d
+PASS	copied msm.ko	af8baf374627c388484ced7e52833580d8861edb2d08c6bfc44586e9e556b4b6
+PASS	copied panel-inx-ili9881c-800p.ko	785c64308e1a9b71257be9fd610440a2e84fa6b681c49d82919f85d678f013d6
+PASS	copied ubwc_config.ko	397959eb4620fe7583f1094a2ec279b54d15bc32405b058f3cea7bc02cb1b953
+PASS	failed Image hash absent from every package file	38 files scanned
+PASS	no Image or boot.img anywhere	
+PASS	no symlinks	
+PASS	all tablet scripts sh -n	10 scripts
+PASS	10-stage-a-install-dtb.sh no-argument guard	
+PASS	10-stage-a-install-dtb.sh exact action flag before root check	
+PASS	21-stage-b-native-probe.sh no-argument guard	
+PASS	21-stage-b-native-probe.sh exact action flag before root check	
+PASS	99-rollback.sh no-argument guard	
+PASS	99-rollback.sh exact action flag before root check	
+PASS	SHA256SUMS verifies	33 entries
+PASS	00-preflight.sh POSIX shell surface	
+PASS	01-capture-baseline.sh POSIX shell surface	
+PASS	10-stage-a-install-dtb.sh POSIX shell surface	
+PASS	11-stage-a-verify.sh POSIX shell surface	
+PASS	20-stage-b-preflight.sh POSIX shell surface	
+PASS	21-stage-b-native-probe.sh POSIX shell surface	
+PASS	22-stage-b-capture.sh POSIX shell surface	
+PASS	90-capture-everything.sh POSIX shell surface	
+PASS	99-rollback.sh POSIX shell surface	
+PASS	common.sh POSIX shell surface	
+PASS	no automatic reboot	
+PASS	no automatic poweroff	
+PASS	no automatic shutdown	
+PASS	no automatic rmmod	
+PASS	no automatic depmod	
+PASS	no rm -rf	
+PASS	no /lib/modules write	
+PASS	rollback refuses external DTB change	
+PASS	existing source artifact metadata unchanged	
+PASS	msm89x7-linux git status unchanged	
+PASS	battery git status unchanged	
+PASS	display-clang22-src git status unchanged	
+PASS	display-cold git status unchanged	
+PASS	venus-dt git status unchanged	
+SUMMARY	40 PASS	0 FAIL

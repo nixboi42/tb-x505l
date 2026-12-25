@@ -1,0 +1,12 @@
+[pmbootstrap]
+device = qcom-msm89x7
+hostname = goon
+is_default_channel = False
+timezone = Europe/Istanbul
+ui = phosh
+user = kerem
+
+[providers]
+
+[mirrors]
+

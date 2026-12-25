@@ -1,0 +1,5 @@
+# Conditional execution scope
+
+The removed writes occur only when REG_DSI_TIMEOUT_STATUS or REG_DSI_FIFO_STATUS is nonzero inside dsi_error, reached from dsi_host_irq on DSI_IRQ_ERROR. They add no initialization, callback, clock/PHY/PM behavior or hardware register operation. The counter has no reader in the incoming build and is initially zero via devm_kzalloc. The field/allocation/offsets are retained in this experiment.
+
+These paths are not inherently restricted to after display startup: an enabled error IRQ with nonzero status can invoke them during command/video bring-up. However neither invocation nor its time relative to visible startup divergence is proven by the retained cleanup-07 evidence. No added instrumentation is permitted. A blank result after subtraction must not be treated as proof of a counter-value effect; instruction/register/branch layout changes can exist even if the conditional increments never executed. Normal retained logs will be preserved and reviewed for an error event, but absence of logs does not establish absence of hardware status.

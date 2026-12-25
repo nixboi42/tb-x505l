@@ -1,0 +1,1271 @@
+From 30570021083af89e2deb4803f2d8d7eff1ca71cd Mon Sep 17 00:00:00 2001
+From: Codex <codex@local>
+Date: Tue, 6 Oct 2026 17:42:28 +0300
+Subject: [PATCH 2/2] Preserve verified completed Phase-A battery framework
+ baseline
+
+---
+ drivers/power/supply/Kconfig                  |   2 +
+ drivers/power/supply/Makefile                 |   2 +
+ .../power/supply/qcom-battery-common/Kconfig  |   9 +
+ .../power/supply/qcom-battery-common/Makefile |   3 +
+ .../supply/qcom-battery-common/battery-data.c | 161 ++++
+ drivers/power/supply/qcom-battery-common/pm.c |  97 +++
+ .../power/supply/qcom-battery-common/sdam.c   |  53 ++
+ .../power/supply/qcom-battery-common/voter.c  | 698 ++++++++++++++++++
+ include/linux/qcom-battery-data.h             |  35 +
+ include/linux/qcom-battery-pm.h               |  28 +
+ include/linux/qcom-battery-sdam.h             |  18 +
+ include/linux/qcom-battery-voter.h            |  54 ++
+ 12 files changed, 1160 insertions(+)
+ create mode 100644 drivers/power/supply/qcom-battery-common/Kconfig
+ create mode 100644 drivers/power/supply/qcom-battery-common/Makefile
+ create mode 100644 drivers/power/supply/qcom-battery-common/battery-data.c
+ create mode 100644 drivers/power/supply/qcom-battery-common/pm.c
+ create mode 100644 drivers/power/supply/qcom-battery-common/sdam.c
+ create mode 100644 drivers/power/supply/qcom-battery-common/voter.c
+ create mode 100644 include/linux/qcom-battery-data.h
+ create mode 100644 include/linux/qcom-battery-pm.h
+ create mode 100644 include/linux/qcom-battery-sdam.h
+ create mode 100644 include/linux/qcom-battery-voter.h
+
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index abd0e4a63..ec688c46d 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -1196,4 +1196,6 @@ config MACSMC_POWER
+ 
+ 	  Say Y or M here if you have an Apple Silicon based Mac.
+ 
++source "drivers/power/supply/qcom-battery-common/Kconfig"
++
+ endif # POWER_SUPPLY
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 1cf0339f5..173b341f3 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -136,3 +136,5 @@ obj-$(CONFIG_CHARGER_QCOM_SMB2)	+= qcom_smbx.o
+ obj-$(CONFIG_FUEL_GAUGE_MM8013)	+= mm8013.o
+ obj-$(CONFIG_MACSMC_POWER)	+= macsmc-power.o
+ obj-$(CONFIG_CHARGER_MAX77759)	+= max77759_charger.o
++
++obj-$(CONFIG_QCOM_BATTERY_COMMON) += qcom-battery-common/
+diff --git a/drivers/power/supply/qcom-battery-common/Kconfig b/drivers/power/supply/qcom-battery-common/Kconfig
+new file mode 100644
+index 000000000..201f01a18
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/Kconfig
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: GPL-2.0-only
++config QCOM_BATTERY_COMMON
++	tristate "Qualcomm charger/gauge common framework"
++	depends on OF && NVMEM && RTC_CLASS && PM_SLEEP
++	help
++	  Generic votables, stock battery profile representation, bounded NVMEM
++	  transfers, and alarm/work wake handling for later charger/gauge ports.
++	  This library registers no hardware driver or power supply. Selecting
++	  it does not enable charging, bind a PMIC, or select a battery profile.
+diff --git a/drivers/power/supply/qcom-battery-common/Makefile b/drivers/power/supply/qcom-battery-common/Makefile
+new file mode 100644
+index 000000000..84659bb42
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/Makefile
+@@ -0,0 +1,3 @@
++# SPDX-License-Identifier: GPL-2.0-only
++obj-$(CONFIG_QCOM_BATTERY_COMMON) += qcom-battery-common.o
++qcom-battery-common-y := voter.o battery-data.o sdam.o pm.o
+diff --git a/drivers/power/supply/qcom-battery-common/battery-data.c b/drivers/power/supply/qcom-battery-common/battery-data.c
+new file mode 100644
+index 000000000..06eb3d6d2
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/battery-data.c
+@@ -0,0 +1,161 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Selection and LUT representation adapted from Qualcomm of_batterydata.c
++ * (2012-2018) and qg-battery-profile.c (2018), related Lenovo 4.9 donor.
++ * This library has no DT match table, probe, or hardware accesses.
++ */
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/slab.h>
++#include <linux/math64.h>
++#include <linux/qcom-battery-data.h>
++
++static const char * const table_names[QCOM_BATTERY_TABLES] = {
++	"qcom,pc-temp-v1-lut", "qcom,pc-temp-v2-lut",
++	"qcom,fcc1-temp-lut", "qcom,fcc2-temp-lut",
++	"qcom,pc-temp-z1-lut", "qcom,pc-temp-z2-lut",
++	"qcom,pc-temp-z3-lut", "qcom,pc-temp-z4-lut",
++	"qcom,pc-temp-z5-lut", "qcom,pc-temp-z6-lut",
++	"qcom,pc-temp-y1-lut", "qcom,pc-temp-y2-lut",
++	"qcom,pc-temp-y3-lut", "qcom,pc-temp-y4-lut",
++	"qcom,pc-temp-y5-lut", "qcom,pc-temp-y6-lut",
++};
++
++s64 qcom_battery_id_delta(u32 nominal, int measured, u32 percent)
++{
++	s64 delta = (s64)nominal - measured;
++	u64 limit = div_u64((u64)nominal * percent, 100);
++
++	if (measured < 0)
++		return -EINVAL;
++	if (delta < 0)
++		delta = -delta;
++	return (u64)delta <= limit ? delta : -EINVAL;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_id_delta, "QCOM_BATTERY_COMMON");
++
++struct device_node *qcom_battery_best_profile(struct device_node *container,
++		int batt_id_kohm, const char *type)
++{
++	struct device_node *node, *best = NULL;
++	u32 percent = 0, id;
++	s64 best_delta = 0, delta;
++	int count, i, ret;
++	const char *name;
++
++	if (!container || batt_id_kohm < 0)
++		return ERR_PTR(-EINVAL);
++	ret = of_property_read_u32(container, "qcom,batt-id-range-pct", &percent);
++	if (ret && ret != -EINVAL)
++		return ERR_PTR(-ENXIO);
++	for_each_child_of_node(container, node) {
++		if (type) {
++			if (!of_property_read_string(node, "qcom,battery-type", &name) &&
++			    !strcmp(type, name)) {
++				of_node_put(best);
++				/* Loop owns this reference; return it directly. */
++				return node;
++			}
++			continue;
++		}
++		count = of_property_count_u32_elems(node, "qcom,batt-id-kohm");
++		/* Donor MAX_BATT_ID_NUM is 4; malformed profiles are skipped. */
++		if (count < 1 || count > 4)
++			continue;
++		for (i = 0; i < count; i++) {
++			ret = of_property_read_u32_index(node, "qcom,batt-id-kohm", i, &id);
++			if (ret)
++				break;
++			delta = qcom_battery_id_delta(id, batt_id_kohm, percent);
++			if (delta >= 0 && (!best || delta < best_delta)) {
++				of_node_put(best);
++				best = of_node_get(node);
++				best_delta = delta;
++			}
++		}
++	}
++	return best;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_best_profile, "QCOM_BATTERY_COMMON");
++
++void qcom_battery_profile_free(struct qcom_battery_profile *profile)
++{
++	int i;
++
++	if (!profile)
++		return;
++	for (i = 0; i < QCOM_BATTERY_TABLES; i++) {
++		kfree(profile->table[i].row);
++		kfree(profile->table[i].col);
++		kfree(profile->table[i].data);
++	}
++	of_node_put(profile->node);
++	kfree(profile);
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_profile_free, "QCOM_BATTERY_COMMON");
++
++static int read_cells(struct device_node *node, const char *name, int count, u32 **out)
++{
++	*out = kcalloc(count, sizeof(**out), GFP_KERNEL);
++	if (!*out)
++		return -ENOMEM;
++	return of_property_read_u32_array(node, name, *out, count);
++}
++
++struct qcom_battery_profile *qcom_battery_profile_parse(struct device_node *node)
++{
++	struct qcom_battery_profile *profile;
++	struct device_node *child;
++	struct qcom_battery_lut *lut;
++	int i, rows, cols, cells, ret;
++
++	if (!node)
++		return ERR_PTR(-EINVAL);
++	profile = kzalloc(sizeof(*profile), GFP_KERNEL);
++	if (!profile)
++		return ERR_PTR(-ENOMEM);
++	profile->node = of_node_get(node);
++	ret = of_property_read_string(node, "qcom,battery-type", &profile->name);
++	if (ret)
++		goto fail;
++	for (i = 0; i < QCOM_BATTERY_TABLES; i++) {
++		child = of_get_child_by_name(node, table_names[i]);
++		if (!child) {
++			ret = -ENODEV;
++			goto fail;
++		}
++		lut = &profile->table[i];
++		lut->name = table_names[i];
++		cols = of_property_count_u32_elems(child, "qcom,lut-col-legend");
++		rows = of_property_count_u32_elems(child, "qcom,lut-row-legend");
++		if (rows == -EINVAL && !of_find_property(child, "qcom,lut-row-legend", NULL))
++			rows = 1;
++		cells = of_property_count_u32_elems(child, "qcom,lut-data");
++		/* Bound allocation and reject malformed or overflowed dimensions. */
++		if (rows < 1 || cols < 1 || rows > 4096 || cols > 4096 ||
++		    cells != rows * cols) {
++			ret = -EINVAL;
++			goto put_fail;
++		}
++		lut->rows = rows;
++		lut->cols = cols;
++		ret = read_cells(child, "qcom,lut-col-legend", cols, &lut->col);
++		if (ret)
++			goto put_fail;
++		if (of_find_property(child, "qcom,lut-row-legend", NULL)) {
++			ret = read_cells(child, "qcom,lut-row-legend", rows, &lut->row);
++			if (ret)
++				goto put_fail;
++		}
++		ret = read_cells(child, "qcom,lut-data", cells, &lut->data);
++		if (ret)
++			goto put_fail;
++		of_node_put(child);
++	}
++	return profile;
++put_fail:
++	of_node_put(child);
++fail:
++	qcom_battery_profile_free(profile);
++	return ERR_PTR(ret);
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_profile_parse, "QCOM_BATTERY_COMMON");
+diff --git a/drivers/power/supply/qcom-battery-common/pm.c b/drivers/power/supply/qcom-battery-common/pm.c
+new file mode 100644
+index 000000000..fc6fe9adc
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/pm.c
+@@ -0,0 +1,97 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Native void alarm callback and registered device-owned wake source. */
++#include <linux/module.h>
++#include <linux/device.h>
++#include <linux/pm_wakeup.h>
++#include <linux/qcom-battery-pm.h>
++
++static void battery_alarm(struct alarm *alarm, ktime_t now)
++{
++	struct qcom_battery_alarm_work *aw = container_of(alarm,
++			struct qcom_battery_alarm_work, alarm);
++	unsigned long flags;
++
++	/* Atomic callback: no votable, NVMEM, or sleeping policy work here. */
++	spin_lock_irqsave(&aw->lock, flags);
++	if (!aw->stopped) {
++		aw->pending = true;
++		__pm_stay_awake(aw->ws);
++		schedule_work(&aw->work);
++	}
++	spin_unlock_irqrestore(&aw->lock, flags);
++}
++
++static void battery_work(struct work_struct *work)
++{
++	struct qcom_battery_alarm_work *aw = container_of(work,
++			struct qcom_battery_alarm_work, work);
++	unsigned long flags;
++
++	for (;;) {
++		spin_lock_irqsave(&aw->lock, flags);
++		if (aw->stopped || !aw->pending) {
++			aw->pending = false;
++			__pm_relax(aw->ws);
++			spin_unlock_irqrestore(&aw->lock, flags);
++			return;
++		}
++		aw->pending = false;
++		spin_unlock_irqrestore(&aw->lock, flags);
++		aw->run(aw->data);
++	}
++}
++
++int qcom_battery_alarm_work_init(struct qcom_battery_alarm_work *aw,
++		struct device *dev, const char *name, void (*run)(void *), void *data)
++{
++	if (!aw || !dev || !run || !name)
++		return -EINVAL;
++	if (!alarmtimer_get_rtcdev())
++		return -ENODEV;
++	aw->ws = wakeup_source_register(dev, name);
++	if (!aw->ws)
++		return -ENOMEM;
++	mutex_init(&aw->control_lock);
++	spin_lock_init(&aw->lock);
++	aw->stopped = false;
++	aw->pending = false;
++	aw->run = run;
++	aw->data = data;
++	INIT_WORK(&aw->work, battery_work);
++	alarm_init(&aw->alarm, ALARM_BOOTTIME, battery_alarm);
++	return 0;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_alarm_work_init, "QCOM_BATTERY_COMMON");
++
++int qcom_battery_alarm_work_start(struct qcom_battery_alarm_work *aw, ktime_t delay)
++{
++	int ret = 0;
++
++	mutex_lock(&aw->control_lock);
++	if (aw->stopped)
++		ret = -ESHUTDOWN;
++	else if (ktime_to_ns(delay) < 0)
++		ret = -EINVAL;
++	else
++		alarm_start_relative(&aw->alarm, delay);
++	mutex_unlock(&aw->control_lock);
++	return ret;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_alarm_work_start, "QCOM_BATTERY_COMMON");
++
++void qcom_battery_alarm_work_destroy(struct qcom_battery_alarm_work *aw)
++{
++	unsigned long flags;
++
++	mutex_lock(&aw->control_lock);
++	spin_lock_irqsave(&aw->lock, flags);
++	aw->stopped = true;
++	spin_unlock_irqrestore(&aw->lock, flags);
++	/* Release control_lock before sync cancellation: run() may be rearming. */
++	mutex_unlock(&aw->control_lock);
++	alarm_cancel(&aw->alarm);
++	cancel_work_sync(&aw->work);
++	__pm_relax(aw->ws);
++	wakeup_source_unregister(aw->ws);
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_alarm_work_destroy, "QCOM_BATTERY_COMMON");
+diff --git a/drivers/power/supply/qcom-battery-common/sdam.c b/drivers/power/supply/qcom-battery-common/sdam.c
+new file mode 100644
+index 000000000..47ee8877d
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/sdam.c
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Related QG SDAM layout; byte transfers preserve little-endian donor cells.
++ * No provider lookup, probe, initial read/write, or automatic persistence.
++ */
++#include <linux/module.h>
++#include <linux/nvmem-consumer.h>
++#include <linux/qcom-battery-sdam.h>
++
++int qcom_battery_sdam_init(struct qcom_battery_sdam *sdam, struct nvmem_device *nvmem)
++{
++	if (!sdam || IS_ERR_OR_NULL(nvmem))
++		return -EINVAL;
++	sdam->nvmem = nvmem;
++	sdam->size = nvmem_dev_size(nvmem);
++	return 0;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_sdam_init, "QCOM_BATTERY_COMMON");
++
++static bool sdam_range(struct qcom_battery_sdam *sdam, unsigned int offset,
++		       size_t length, void *buffer)
++{
++	/* Restrict this adapter to the validated persistence area 0x46..0xbd.
++	 * Offsets are peripheral-relative; never subtract 0x40. In particular the
++	 * 0xbc PON cell may exceed the provider's exposed size and must fail.
++	 */
++	return sdam && sdam->nvmem && buffer && length && offset >= 0x46 &&
++		offset < 0xbe && length <= 0xbe - offset && offset < sdam->size &&
++		length <= sdam->size - offset;
++}
++
++int qcom_battery_sdam_read(struct qcom_battery_sdam *sdam, unsigned int offset,
++			 size_t length, void *buffer)
++{
++	int ret;
++
++	if (!sdam_range(sdam, offset, length, buffer))
++		return -EINVAL;
++	ret = nvmem_device_read(sdam->nvmem, offset, length, buffer);
++	return ret < 0 ? ret : ret == length ? 0 : -EIO;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_sdam_read, "QCOM_BATTERY_COMMON");
++
++int qcom_battery_sdam_write(struct qcom_battery_sdam *sdam, unsigned int offset,
++			  size_t length, void *buffer)
++{
++	int ret;
++
++	if (!sdam_range(sdam, offset, length, buffer))
++		return -EINVAL;
++	ret = nvmem_device_write(sdam->nvmem, offset, length, buffer);
++	return ret < 0 ? ret : ret == length ? 0 : -EIO;
++}
++EXPORT_SYMBOL_NS_GPL(qcom_battery_sdam_write, "QCOM_BATTERY_COMMON");
+diff --git a/drivers/power/supply/qcom-battery-common/voter.c b/drivers/power/supply/qcom-battery-common/voter.c
+new file mode 100644
+index 000000000..7559c2a46
+--- /dev/null
++++ b/drivers/power/supply/qcom-battery-common/voter.c
+@@ -0,0 +1,698 @@
++/* Copyright (c) 2015-2017 The Linux Foundation. All rights reserved.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 and
++ * only version 2 as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ */
++
++#include <linux/debugfs.h>
++#include <linux/module.h>
++#include <linux/seq_file.h>
++#include <linux/errno.h>
++#include <linux/bitops.h>
++#include <linux/printk.h>
++#include <linux/slab.h>
++#include <linux/string.h>
++
++#include <linux/qcom-battery-voter.h>
++
++#define NUM_MAX_CLIENTS		16
++#define DEBUG_FORCE_CLIENT	"DEBUG_FORCE_CLIENT"
++
++static DEFINE_MUTEX(votable_list_lock);
++static LIST_HEAD(votable_list);
++
++#if IS_ENABLED(CONFIG_DEBUG_FS)
++static struct dentry *debug_root;
++#endif
++
++struct client_vote {
++	bool	enabled;
++	int	value;
++};
++
++struct votable {
++	const char		*name;
++	struct list_head	list;
++	struct client_vote	votes[NUM_MAX_CLIENTS];
++	int			num_clients;
++	int			type;
++	int			effective_client_id;
++	int			effective_result;
++	struct mutex		vote_lock;
++	void			*data;
++	int			(*callback)(struct votable *votable,
++						void *data,
++						int effective_result,
++						const char *effective_client);
++	char			*client_strs[NUM_MAX_CLIENTS];
++	bool			voted_on;
++	struct dentry		*root;
++	struct dentry		*status_ent;
++	u32			force_val;
++	struct dentry		*force_val_ent;
++	bool			force_active;
++	struct dentry		*force_active_ent;
++};
++
++/**
++ * vote_set_any()
++ * @votable:	votable object
++ * @client_id:	client number of the latest voter
++ * @eff_res:	sets 0 or 1 based on the voting
++ * @eff_id:	Always returns the client_id argument
++ *
++ * Note that for SET_ANY voter, the value is always same as enabled. There is
++ * no idea of a voter abstaining from the election. Hence there is never a
++ * situation when the effective_id will be invalid, during election.
++ *
++ * Context:
++ *	Must be called with the votable->lock held
++ */
++static void vote_set_any(struct votable *votable, int client_id,
++				int *eff_res, int *eff_id)
++{
++	int i;
++
++	*eff_res = 0;
++
++	for (i = 0; i < votable->num_clients && votable->client_strs[i]; i++)
++		*eff_res |= votable->votes[i].enabled;
++
++	*eff_id = client_id;
++}
++
++/**
++ * vote_min() -
++ * @votable:	votable object
++ * @client_id:	client number of the latest voter
++ * @eff_res:	sets this to the min. of all the values amongst enabled voters.
++ *		If there is no enabled client, this is set to INT_MAX
++ * @eff_id:	sets this to the client id that has the min value amongst all
++ *		the enabled clients. If there is no enabled client, sets this
++ *		to -EINVAL
++ *
++ * Context:
++ *	Must be called with the votable->lock held
++ */
++static void vote_min(struct votable *votable, int client_id,
++				int *eff_res, int *eff_id)
++{
++	int i;
++
++	*eff_res = INT_MAX;
++	*eff_id = -EINVAL;
++	for (i = 0; i < votable->num_clients && votable->client_strs[i]; i++) {
++		if (votable->votes[i].enabled
++			&& *eff_res > votable->votes[i].value) {
++			*eff_res = votable->votes[i].value;
++			*eff_id = i;
++		}
++	}
++	if (*eff_id == -EINVAL)
++		*eff_res = -EINVAL;
++}
++
++/**
++ * vote_max() -
++ * @votable:	votable object
++ * @client_id:	client number of the latest voter
++ * @eff_res:	sets this to the max. of all the values amongst enabled voters.
++ *		If there is no enabled client, this is set to -EINVAL
++ * @eff_id:	sets this to the client id that has the max value amongst all
++ *		the enabled clients. If there is no enabled client, sets this to
++ *		-EINVAL
++ *
++ * Context:
++ *	Must be called with the votable->lock held
++ */
++static void vote_max(struct votable *votable, int client_id,
++				int *eff_res, int *eff_id)
++{
++	int i;
++
++	*eff_res = INT_MIN;
++	*eff_id = -EINVAL;
++	for (i = 0; i < votable->num_clients && votable->client_strs[i]; i++) {
++		if (votable->votes[i].enabled &&
++				*eff_res < votable->votes[i].value) {
++			*eff_res = votable->votes[i].value;
++			*eff_id = i;
++		}
++	}
++	if (*eff_id == -EINVAL)
++		*eff_res = -EINVAL;
++}
++
++static int get_client_id(struct votable *votable, const char *client_str)
++{
++	int i;
++
++	if (!client_str)
++		return -EINVAL;
++
++	for (i = 0; i < votable->num_clients; i++) {
++		if (votable->client_strs[i]
++		 && (strcmp(votable->client_strs[i], client_str) == 0))
++			return i;
++	}
++
++	/* new client */
++	for (i = 0; i < votable->num_clients; i++) {
++		if (!votable->client_strs[i]) {
++			votable->client_strs[i]
++				= kstrdup(client_str, GFP_KERNEL);
++			if (!votable->client_strs[i])
++				return -ENOMEM;
++			return i;
++		}
++	}
++	return -EINVAL;
++}
++
++static char *get_client_str(struct votable *votable, int client_id)
++{
++	if (client_id == -EINVAL)
++		return NULL;
++
++	return votable->client_strs[client_id];
++}
++
++void qcom_lock_votable(struct votable *votable)
++{
++	mutex_lock(&votable->vote_lock);
++}
++
++void qcom_unlock_votable(struct votable *votable)
++{
++	mutex_unlock(&votable->vote_lock);
++}
++
++/**
++ * qcom_is_client_vote_enabled() -
++ * qcom_is_client_vote_enabled_locked() -
++ *		The unlocked and locked variants of getting whether a client's
++		qcom_vote is enabled.
++ * @votable:	the votable object
++ * @client_str: client of interest
++ *
++ * Returns:
++ *	True if the client's qcom_vote is enabled; false otherwise.
++ */
++bool qcom_is_client_vote_enabled_locked(struct votable *votable,
++							const char *client_str)
++{
++	int client_id = get_client_id(votable, client_str);
++
++	if (client_id < 0)
++		return false;
++
++	return votable->votes[client_id].enabled;
++}
++
++bool qcom_is_client_vote_enabled(struct votable *votable, const char *client_str)
++{
++	bool enabled;
++
++	qcom_lock_votable(votable);
++	enabled = qcom_is_client_vote_enabled_locked(votable, client_str);
++	qcom_unlock_votable(votable);
++	return enabled;
++}
++
++/**
++ * qcom_get_client_vote() -
++ * qcom_get_client_vote_locked() -
++ *		The unlocked and locked variants of getting a client's voted
++ *		value.
++ * @votable:	the votable object
++ * @client_str: client of interest
++ *
++ * Returns:
++ *	The value the client voted for. -EINVAL is returned if the client
++ *	is not enabled or the client is not found.
++ */
++int qcom_get_client_vote_locked(struct votable *votable, const char *client_str)
++{
++	int client_id = get_client_id(votable, client_str);
++
++	if (client_id < 0)
++		return -EINVAL;
++
++	if ((votable->type != QCOM_VOTE_SET_ANY)
++		&& !votable->votes[client_id].enabled)
++		return -EINVAL;
++
++	return votable->votes[client_id].value;
++}
++
++int qcom_get_client_vote(struct votable *votable, const char *client_str)
++{
++	int value;
++
++	qcom_lock_votable(votable);
++	value = qcom_get_client_vote_locked(votable, client_str);
++	qcom_unlock_votable(votable);
++	return value;
++}
++
++/**
++ * qcom_get_effective_result() -
++ * qcom_get_effective_result_locked() -
++ *		The unlocked and locked variants of getting the effective value
++ *		amongst all the enabled voters.
++ *
++ * @votable:	the votable object
++ *
++ * Returns:
++ *	The effective result.
++ *	For MIN and MAX votable, returns -EINVAL when the votable
++ *	object has been created but no clients have casted their votes or
++ *	the last enabled client disables its qcom_vote.
++ *	For SET_ANY votable it returns 0 when no clients have casted their votes
++ *	because for SET_ANY there is no concept of abstaining from election. The
++ *	votes for all the clients of SET_ANY votable is defaulted to false.
++ */
++int qcom_get_effective_result_locked(struct votable *votable)
++{
++	if (votable->force_active)
++		return votable->force_val;
++
++	return votable->effective_result;
++}
++
++int qcom_get_effective_result(struct votable *votable)
++{
++	int value;
++
++	qcom_lock_votable(votable);
++	value = qcom_get_effective_result_locked(votable);
++	qcom_unlock_votable(votable);
++	return value;
++}
++
++/**
++ * qcom_get_effective_client() -
++ * qcom_get_effective_client_locked() -
++ *		The unlocked and locked variants of getting the effective client
++ *		amongst all the enabled voters.
++ *
++ * @votable:	the votable object
++ *
++ * Returns:
++ *	The effective client.
++ *	For MIN and MAX votable, returns NULL when the votable
++ *	object has been created but no clients have casted their votes or
++ *	the last enabled client disables its qcom_vote.
++ *	For SET_ANY votable it returns NULL too when no clients have casted
++ *	their votes. But for SET_ANY since there is no concept of abstaining
++ *	from election, the only client that casts a qcom_vote or the client that
++ *	caused the result to change is returned.
++ */
++const char *qcom_get_effective_client_locked(struct votable *votable)
++{
++	if (votable->force_active)
++		return DEBUG_FORCE_CLIENT;
++
++	return get_client_str(votable, votable->effective_client_id);
++}
++
++const char *qcom_get_effective_client(struct votable *votable)
++{
++	const char *client_str;
++
++	qcom_lock_votable(votable);
++	client_str = qcom_get_effective_client_locked(votable);
++	qcom_unlock_votable(votable);
++	return client_str;
++}
++
++/**
++ * qcom_vote() -
++ *
++ * @votable:	the votable object
++ * @client_str: the voting client
++ * @enabled:	This provides a means for the client to exclude himself from
++ *		election. This clients val (the next argument) will be
++ *		considered only when he has enabled his participation.
++ *		Note that this takes a differnt meaning for SET_ANY type, as
++ *		there is no concept of abstaining from participation.
++ *		Enabled is treated as the boolean value the client is voting.
++ * @val:	The qcom_vote value. This is ignored for SET_ANY votable types.
++ *		For MIN, MAX votable types this value is used as the
++ *		clients qcom_vote value when the enabled is true, this value is
++ *		ignored if enabled is false.
++ *
++ * The callback is called only when there is a change in the election results or
++ * if it is the first time someone is voting.
++ *
++ * Returns:
++ *	The return from the callback when present and needs to be called
++ *	or zero.
++ */
++int qcom_vote(struct votable *votable, const char *client_str, bool enabled, int val)
++{
++	int effective_id = -EINVAL;
++	int effective_result;
++	int client_id;
++	int rc = 0;
++	bool similar_vote = false;
++
++	qcom_lock_votable(votable);
++
++	client_id = get_client_id(votable, client_str);
++	if (client_id < 0) {
++		rc = client_id;
++		goto out;
++	}
++
++	/*
++	 * for SET_ANY the val is to be ignored, set it
++	 * to enabled so that the election still works based on
++	 * value regardless of the type
++	 */
++	if (votable->type == QCOM_VOTE_SET_ANY)
++		val = enabled;
++
++	if ((votable->votes[client_id].enabled == enabled) &&
++		(votable->votes[client_id].value == val)) {
++		pr_debug("%s: %s,%d same qcom_vote %s of val=%d\n",
++				votable->name,
++				client_str, client_id,
++				enabled ? "on" : "off",
++				val);
++		similar_vote = true;
++	}
++
++	votable->votes[client_id].enabled = enabled;
++	votable->votes[client_id].value = val;
++
++	if (similar_vote && votable->voted_on) {
++		pr_debug("%s: %s,%d Ignoring similar qcom_vote %s of val=%d\n",
++			votable->name,
++			client_str, client_id, enabled ? "on" : "off", val);
++		goto out;
++	}
++
++	pr_debug("%s: %s,%d voting %s of val=%d\n",
++		votable->name,
++		client_str, client_id, enabled ? "on" : "off", val);
++	switch (votable->type) {
++	case QCOM_VOTE_MIN:
++		vote_min(votable, client_id, &effective_result, &effective_id);
++		break;
++	case QCOM_VOTE_MAX:
++		vote_max(votable, client_id, &effective_result, &effective_id);
++		break;
++	case QCOM_VOTE_SET_ANY:
++		vote_set_any(votable, client_id,
++				&effective_result, &effective_id);
++		break;
++	default:
++		rc = -EINVAL;
++		goto out;
++	}
++
++	/*
++	 * Note that the callback is called with a NULL string and -EINVAL
++	 * result when there are no enabled votes
++	 */
++	if (!votable->voted_on
++			|| (effective_result != votable->effective_result)) {
++		votable->effective_client_id = effective_id;
++		votable->effective_result = effective_result;
++		pr_debug("%s: effective qcom_vote is now %d voted by %s,%d\n",
++			votable->name, effective_result,
++			get_client_str(votable, effective_id),
++			effective_id);
++		if (votable->callback && !votable->force_active)
++			rc = votable->callback(votable, votable->data,
++					effective_result,
++					get_client_str(votable, effective_id));
++	}
++
++	votable->voted_on = true;
++out:
++	qcom_unlock_votable(votable);
++	return rc;
++}
++
++int qcom_rerun_election(struct votable *votable)
++{
++	int rc = 0;
++	int effective_result;
++
++	qcom_lock_votable(votable);
++	effective_result = qcom_get_effective_result_locked(votable);
++	if (votable->callback)
++		rc = votable->callback(votable,
++			votable->data,
++			effective_result,
++			get_client_str(votable, votable->effective_client_id));
++	qcom_unlock_votable(votable);
++	return rc;
++}
++
++struct votable *qcom_find_votable(const char *name)
++{
++	struct votable *v;
++	bool found = false;
++
++	mutex_lock(&votable_list_lock);
++	if (list_empty(&votable_list))
++		goto out;
++
++	list_for_each_entry(v, &votable_list, list) {
++		if (strcmp(v->name, name) == 0) {
++			found = true;
++			break;
++		}
++	}
++out:
++	mutex_unlock(&votable_list_lock);
++
++	if (found)
++		return v;
++	else
++		return NULL;
++}
++
++#if IS_ENABLED(CONFIG_DEBUG_FS)
++static int force_active_get(void *data, u64 *val)
++{
++	struct votable *votable = data;
++
++	*val = votable->force_active;
++
++	return 0;
++}
++
++static int force_active_set(void *data, u64 val)
++{
++	struct votable *votable = data;
++	int rc = 0;
++
++	qcom_lock_votable(votable);
++	votable->force_active = !!val;
++
++	if (!votable->callback)
++		goto out;
++
++	if (votable->force_active) {
++		rc = votable->callback(votable, votable->data,
++			votable->force_val,
++			DEBUG_FORCE_CLIENT);
++	} else {
++		rc = votable->callback(votable, votable->data,
++			votable->effective_result,
++			get_client_str(votable, votable->effective_client_id));
++	}
++out:
++	qcom_unlock_votable(votable);
++	return rc;
++}
++DEFINE_SIMPLE_ATTRIBUTE(votable_force_ops, force_active_get, force_active_set,
++		"%llu\n");
++
++static int show_votable_clients(struct seq_file *m, void *data)
++{
++	struct votable *votable = m->private;
++	int i;
++	char *type_str = "Unkonwn";
++	const char *effective_client_str;
++
++	qcom_lock_votable(votable);
++
++	for (i = 0; i < votable->num_clients; i++) {
++		if (votable->client_strs[i]) {
++			seq_printf(m, "%s: %s:\t\t\ten=%d v=%d\n",
++					votable->name,
++					votable->client_strs[i],
++					votable->votes[i].enabled,
++					votable->votes[i].value);
++		}
++	}
++
++	switch (votable->type) {
++	case QCOM_VOTE_MIN:
++		type_str = "Min";
++		break;
++	case QCOM_VOTE_MAX:
++		type_str = "Max";
++		break;
++	case QCOM_VOTE_SET_ANY:
++		type_str = "Set_any";
++		break;
++	}
++
++	effective_client_str = qcom_get_effective_client_locked(votable);
++	seq_printf(m, "%s: effective=%s type=%s v=%d\n",
++			votable->name,
++			effective_client_str ? effective_client_str : "none",
++			type_str,
++			qcom_get_effective_result_locked(votable));
++	qcom_unlock_votable(votable);
++
++	return 0;
++}
++
++static int votable_status_open(struct inode *inode, struct file *file)
++{
++	struct votable *votable = inode->i_private;
++
++	return single_open(file, show_votable_clients, votable);
++}
++
++static const struct file_operations votable_status_ops = {
++	.owner		= THIS_MODULE,
++	.open		= votable_status_open,
++	.read		= seq_read,
++	.llseek		= seq_lseek,
++	.release	= single_release,
++};
++
++#endif
++
++struct votable *qcom_create_votable(const char *name,
++				int votable_type,
++				int (*callback)(struct votable *votable,
++					void *data,
++					int effective_result,
++					const char *effective_client),
++				void *data)
++{
++	struct votable *votable;
++
++	if (!name || votable_type < 0 || votable_type >= QCOM_NUM_VOTABLE_TYPES)
++		return ERR_PTR(-EINVAL);
++
++	votable = kzalloc(sizeof(struct votable), GFP_KERNEL);
++	if (!votable)
++		return ERR_PTR(-ENOMEM);
++
++	votable->name = kstrdup(name, GFP_KERNEL);
++	if (!votable->name) {
++		kfree(votable);
++		return ERR_PTR(-ENOMEM);
++	}
++
++	votable->num_clients = NUM_MAX_CLIENTS;
++	votable->callback = callback;
++	votable->type = votable_type;
++	votable->data = data;
++	mutex_init(&votable->vote_lock);
++
++	/*
++	 * Because effective_result and client states are invalid
++	 * before the first qcom_vote, initialize them to -EINVAL
++	 */
++	votable->effective_result = -EINVAL;
++	if (votable->type == QCOM_VOTE_SET_ANY)
++		votable->effective_result = 0;
++	votable->effective_client_id = -EINVAL;
++
++	/* Serialize duplicate-name publication, including allocation failure. */
++	mutex_lock(&votable_list_lock);
++	{
++		struct votable *entry;
++
++		list_for_each_entry(entry, &votable_list, list) {
++			if (!strcmp(entry->name, name)) {
++				mutex_unlock(&votable_list_lock);
++				kfree(votable->name);
++				kfree(votable);
++				return ERR_PTR(-EEXIST);
++			}
++		}
++	}
++#if IS_ENABLED(CONFIG_DEBUG_FS)
++	if (!debug_root)
++		debug_root = debugfs_create_dir("qcom-battery-votable", NULL);
++	if (!IS_ERR_OR_NULL(debug_root)) {
++		votable->root = debugfs_create_dir(name, debug_root);
++		if (!IS_ERR_OR_NULL(votable->root)) {
++			votable->status_ent = debugfs_create_file("status", 0444,
++				votable->root, votable, &votable_status_ops);
++			debugfs_create_u32("force_val", 0644, votable->root,
++				&votable->force_val);
++			votable->force_active_ent = debugfs_create_file("force_active",
++				0444, votable->root, votable, &votable_force_ops);
++		}
++	}
++#endif
++	list_add(&votable->list, &votable_list);
++	mutex_unlock(&votable_list_lock);
++
++	return votable;
++}
++
++void qcom_destroy_votable(struct votable *votable)
++{
++	int i;
++
++	if (!votable)
++		return;
++
++	mutex_lock(&votable_list_lock);
++	list_del(&votable->list);
++	mutex_unlock(&votable_list_lock);
++
++	debugfs_remove_recursive(votable->root);
++
++	for (i = 0; i < votable->num_clients && votable->client_strs[i]; i++)
++		kfree(votable->client_strs[i]);
++
++	kfree(votable->name);
++	kfree(votable);
++}
++
++EXPORT_SYMBOL_NS_GPL(qcom_is_client_vote_enabled_locked, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_is_client_vote_enabled, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_client_vote_locked, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_client_vote, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_effective_result_locked, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_effective_result, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_effective_client_locked, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_get_effective_client, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_lock_votable, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_unlock_votable, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_create_votable, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_destroy_votable, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_find_votable, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_rerun_election, "QCOM_BATTERY_COMMON");
++EXPORT_SYMBOL_NS_GPL(qcom_vote, "QCOM_BATTERY_COMMON");
++
++static void __exit qcom_voter_exit(void)
++{
++#if IS_ENABLED(CONFIG_DEBUG_FS)
++	debugfs_remove_recursive(debug_root);
++#endif
++}
++module_exit(qcom_voter_exit);
++MODULE_DESCRIPTION("Qualcomm charger/gauge common support; no hardware driver");
++MODULE_LICENSE("GPL v2");
+diff --git a/include/linux/qcom-battery-data.h b/include/linux/qcom-battery-data.h
+new file mode 100644
+index 000000000..ba26efd68
+--- /dev/null
++++ b/include/linux/qcom-battery-data.h
+@@ -0,0 +1,35 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _QCOM_BATTERY_DATA_H
++#define _QCOM_BATTERY_DATA_H
++#include <linux/types.h>
++#include <linux/bitops.h>
++struct device_node;
++#define QCOM_BATTERY_TABLES 16
++/* Cells retain all 32 bits in native byte order; no scaling is done here.
++ * Temperature legends and signed coefficients use cell_s32(). Tables are
++ * row-major. Single-row FCC tables may omit row legends.
++ */
++struct qcom_battery_lut {
++	const char *name;
++	u32 rows, cols;
++	u32 *row, *col, *data;
++};
++struct qcom_battery_profile {
++	struct device_node *node; /* Owns names and all unparsed stock properties. */
++	const char *name;
++	struct qcom_battery_lut table[QCOM_BATTERY_TABLES];
++};
++static inline s32 qcom_battery_cell_s32(u32 cell)
++{
++	return sign_extend32(cell, 31);
++}
++/* Both inputs are integer kOhm; donor tolerance truncates toward zero. */
++s64 qcom_battery_id_delta(u32 nominal, int measured, u32 percent);
++/* Returns an owned OF reference, NULL for no match, ERR_PTR on bad container.
++ * Exact type selection, when requested, follows donor name override semantics.
++ */
++struct device_node *qcom_battery_best_profile(struct device_node *container,
++		int batt_id_kohm, const char *type);
++struct qcom_battery_profile *qcom_battery_profile_parse(struct device_node *node);
++void qcom_battery_profile_free(struct qcom_battery_profile *profile);
++#endif
+diff --git a/include/linux/qcom-battery-pm.h b/include/linux/qcom-battery-pm.h
+new file mode 100644
+index 000000000..54cc99a98
+--- /dev/null
++++ b/include/linux/qcom-battery-pm.h
+@@ -0,0 +1,28 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _QCOM_BATTERY_PM_H
++#define _QCOM_BATTERY_PM_H
++#include <linux/alarmtimer.h>
++#include <linux/mutex.h>
++#include <linux/spinlock.h>
++#include <linux/workqueue.h>
++struct device;
++struct wakeup_source;
++struct qcom_battery_alarm_work {
++	struct alarm alarm;
++	struct work_struct work;
++	struct wakeup_source *ws;
++	struct mutex control_lock;
++	spinlock_t lock;
++	bool stopped, pending;
++	void (*run)(void *data);
++	void *data;
++};
++/* init/start/destroy are sleepable. run() executes on system workqueue and may
++ * sleep/vote; it may rearm, but MUST NOT destroy its own work. Owner serializes
++ * destruction against API users and frees this object only after destroy.
++ */
++int qcom_battery_alarm_work_init(struct qcom_battery_alarm_work *aw,
++		struct device *dev, const char *name, void (*run)(void *), void *data);
++int qcom_battery_alarm_work_start(struct qcom_battery_alarm_work *aw, ktime_t delay);
++void qcom_battery_alarm_work_destroy(struct qcom_battery_alarm_work *aw);
++#endif
+diff --git a/include/linux/qcom-battery-sdam.h b/include/linux/qcom-battery-sdam.h
+new file mode 100644
+index 000000000..595bde4da
+--- /dev/null
++++ b/include/linux/qcom-battery-sdam.h
+@@ -0,0 +1,18 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _QCOM_BATTERY_SDAM_H
++#define _QCOM_BATTERY_SDAM_H
++#include <linux/types.h>
++struct nvmem_device;
++/* Handle is borrowed; caller owns provider reference, serializes persistence
++ * transactions, and keeps it alive until all transfers have completed.
++ */
++struct qcom_battery_sdam {
++	struct nvmem_device *nvmem;
++	size_t size;
++};
++int qcom_battery_sdam_init(struct qcom_battery_sdam *sdam, struct nvmem_device *nvmem);
++int qcom_battery_sdam_read(struct qcom_battery_sdam *sdam, unsigned int offset,
++			 size_t length, void *buffer);
++int qcom_battery_sdam_write(struct qcom_battery_sdam *sdam, unsigned int offset,
++			  size_t length, void *buffer);
++#endif
+diff --git a/include/linux/qcom-battery-voter.h b/include/linux/qcom-battery-voter.h
+new file mode 100644
+index 000000000..042231019
+--- /dev/null
++++ b/include/linux/qcom-battery-voter.h
+@@ -0,0 +1,54 @@
++/* Copyright (c) 2015-2016 The Linux Foundation. All rights reserved.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 and
++ * only version 2 as published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ */
++
++#ifndef _QCOM_BATTERY_VOTER_H
++#define _QCOM_BATTERY_VOTER_H
++
++#include <linux/mutex.h>
++
++/* Sleepable API. Callbacks execute with vote_lock held; use _locked queries
++ * there. Owners must quiesce every client/debug user before destroy. Registry
++ * lookup borrows the owner's reference and does not extend object lifetime.
++ */
++struct votable;
++
++enum qcom_votable_type {
++	QCOM_VOTE_MIN,
++	QCOM_VOTE_MAX,
++	QCOM_VOTE_SET_ANY,
++	QCOM_NUM_VOTABLE_TYPES,
++};
++
++bool qcom_is_client_vote_enabled(struct votable *votable, const char *client_str);
++bool qcom_is_client_vote_enabled_locked(struct votable *votable,
++							const char *client_str);
++int qcom_get_client_vote(struct votable *votable, const char *client_str);
++int qcom_get_client_vote_locked(struct votable *votable, const char *client_str);
++int qcom_get_effective_result(struct votable *votable);
++int qcom_get_effective_result_locked(struct votable *votable);
++const char *qcom_get_effective_client(struct votable *votable);
++const char *qcom_get_effective_client_locked(struct votable *votable);
++int qcom_vote(struct votable *votable, const char *client_str, bool state, int val);
++int qcom_rerun_election(struct votable *votable);
++struct votable *qcom_find_votable(const char *name);
++struct votable *qcom_create_votable(const char *name,
++				int votable_type,
++				int (*callback)(struct votable *votable,
++						void *data,
++						int effective_result,
++						const char *effective_client),
++				void *data);
++void qcom_destroy_votable(struct votable *votable);
++void qcom_lock_votable(struct votable *votable);
++void qcom_unlock_votable(struct votable *votable);
++
++#endif /* _QCOM_BATTERY_VOTER_H */
+-- 
+2.54.0 (Apple Git-157)
+

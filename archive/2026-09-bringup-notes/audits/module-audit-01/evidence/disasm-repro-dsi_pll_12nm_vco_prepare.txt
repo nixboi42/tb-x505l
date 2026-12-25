@@ -1,0 +1,80 @@
+
+Disassembly of section .text:
+
+000000000007fe38 <dsi_pll_12nm_vco_prepare>:
+   7fe38:      	nop
+   7fe3c:      	nop
+   7fe40:      	str	x30, [x18], #0x8
+   7fe44:      	stp	x29, x30, [sp, #-0x40]!
+   7fe48:      	str	x23, [sp, #0x10]
+   7fe4c:      	stp	x22, x21, [sp, #0x20]
+   7fe50:      	stp	x20, x19, [sp, #0x30]
+   7fe54:      	mov	x29, sp
+   7fe58:      	ldr	x19, [x0, #0x18]
+   7fe5c:      	ldrb	w8, [x19, #0xc0]
+   7fe60:      	tbz	w8, #0x0, 0x7fe6c <dsi_pll_12nm_vco_prepare+0x34>
+   7fe64:      	mov	w0, wzr
+   7fe68:      	b	0x7ff50 <dsi_pll_12nm_vco_prepare+0x118>
+   7fe6c:      	ldr	x8, [x0, #0x20]
+   7fe70:      	ldr	x20, [x19, #0x8]
+   7fe74:      	cbz	x8, 0x7ff40 <dsi_pll_12nm_vco_prepare+0x108>
+   7fe78:      	dmb	oshst
+   7fe7c:      	add	x21, x20, #0x3f0
+   7fe80:      	mov	w8, #0x49               // =73
+   7fe84:      	str	w8, [x21]
+   7fe88:      	dsb	st
+   7fe8c:      	mov	w0, #0x53e3             // =21475
+   7fe90:      	bl	0x7fe90 <dsi_pll_12nm_vco_prepare+0x58>
+   7fe94:      	dmb	oshst
+   7fe98:      	mov	w8, #0xc9               // =201
+   7fe9c:      	mov	w0, #0x46de             // =18142
+   7fea0:      	str	w8, [x21]
+   7fea4:      	dsb	st
+   7fea8:      	movk	w0, #0x3, lsl #16
+   7feac:      	bl	0x7feac <dsi_pll_12nm_vco_prepare+0x74>
+   7feb0:      	add	x20, x20, #0x3e0
+   7feb4:      	ldr	w8, [x20]
+   7feb8:      	dmb	oshld
+   7febc:      	mov	w9, w8
+   7fec0:      	eor	x9, x9, x9
+   7fec4:      	cbnz	x9, 0x7fec4 <dsi_pll_12nm_vco_prepare+0x8c>
+   7fec8:      	tbnz	w8, #0x1, 0x7ff30 <dsi_pll_12nm_vco_prepare+0xf8>
+   7fecc:      	mov	w21, #0x7cd9            // =31961
+   7fed0:      	mov	x22, #-0x3a99           // =-15001
+   7fed4:      	mov	w23, #0x3a99            // =15001
+   7fed8:      	movk	w21, #0xf, lsl #16
+   7fedc:      	mov	w0, #0xfba9             // =64425
+   7fee0:      	bl	0x7fee0 <dsi_pll_12nm_vco_prepare+0xa8>
+   7fee4:      	yield
+   7fee8:      	ldr	w3, [x20]
+   7feec:      	dmb	oshld
+   7fef0:      	mov	w8, w3
+   7fef4:      	eor	x8, x8, x8
+   7fef8:      	cbnz	x8, 0x7fef8 <dsi_pll_12nm_vco_prepare+0xc0>
+   7fefc:      	tbnz	w3, #0x1, 0x7ff30 <dsi_pll_12nm_vco_prepare+0xf8>
+   7ff00:      	add	x21, x21, x22
+   7ff04:      	cmp	x21, x23
+   7ff08:      	b.ge	0x7fedc <dsi_pll_12nm_vco_prepare+0xa4>
+   7ff0c:      	ldr	x8, [x19]
+   7ff10:      	adrp	x1, 0x7f000 <msm_dsi_dphy_timing_calc_v4+0x308>
+   7ff14:      	add	x1, x1, #0x0
+   7ff18:      	adrp	x2, 0x7f000 <msm_dsi_dphy_timing_calc_v4+0x308>
+   7ff1c:      	add	x2, x2, #0x0
+   7ff20:      	add	x0, x8, #0x10
+   7ff24:      	bl	0x7ff24 <dsi_pll_12nm_vco_prepare+0xec>
+   7ff28:      	mov	w0, #-0x16              // =-22
+   7ff2c:      	b	0x7ff50 <dsi_pll_12nm_vco_prepare+0x118>
+   7ff30:      	mov	w0, wzr
+   7ff34:      	mov	w8, #0x1                // =1
+   7ff38:      	strb	w8, [x19, #0xc0]
+   7ff3c:      	b	0x7ff50 <dsi_pll_12nm_vco_prepare+0x118>
+   7ff40:      	mov	w1, #0xca00             // =51712
+   7ff44:      	movk	w1, #0x3b9a, lsl #16
+   7ff48:      	bl	0x8023c <dsi_pll_12nm_vco_set_rate>
+   7ff4c:      	cbz	w0, 0x7fe78 <dsi_pll_12nm_vco_prepare+0x40>
+   7ff50:      	ldp	x20, x19, [sp, #0x30]
+   7ff54:      	ldr	x23, [sp, #0x10]
+   7ff58:      	ldp	x22, x21, [sp, #0x20]
+   7ff5c:      	ldp	x29, x30, [sp], #0x40
+   7ff60:      	ldr	x30, [x18, #-0x8]!
+   7ff64:      	ret

@@ -1,0 +1,13 @@
+.DS_Store
+*.img
+*.img.xz
+*.img.gz
+*.ko
+*.ko.zst
+*.apk
+*.zip
+*.tar.gz
+*.tar.xz
+*.bundle
+*.pem
+__pycache__/

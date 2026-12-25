@@ -1,0 +1,10 @@
+--- accepted.config
++++ phase-a.config
+@@ -3054,6 +3054,7 @@
+ # CONFIG_BATTERY_UG3105 is not set
+ CONFIG_CHARGER_QCOM_SMB2=y
+ # CONFIG_FUEL_GAUGE_MM8013 is not set
++CONFIG_QCOM_BATTERY_COMMON=m
+ CONFIG_HWMON=y
+ # CONFIG_HWMON_DEBUG_CHIP is not set
+ 

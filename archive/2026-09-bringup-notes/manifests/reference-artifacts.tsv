@@ -1,0 +1,7 @@
+artifact	sha256	policy
+reviewed-dtb/sdm429-lenovo-tbx505x.dtb	4eeb4cce8d3c4e4614e2b282240229adfdd4d7e5c92df5334b38d751ba2d634d	outside-git
+reference/msm.ko	af8baf374627c388484ced7e52833580d8861edb2d08c6bfc44586e9e556b4b6	outside-git
+reference/panel-inx-ili9881c-800p.ko	785c64308e1a9b71257be9fd610440a2e84fa6b681c49d82919f85d678f013d6	outside-git
+reference/ubwc_config.ko	397959eb4620fe7583f1094a2ec279b54d15bc32405b058f3cea7bc02cb1b953	outside-git
+failed-full-Image	c62ef2a9c5787e8b14f645bc0ab174b460892e2bbc45190bbd76ca485f76db4b	DO_NOT_DEPLOY;outside-git
+

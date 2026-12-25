@@ -1,0 +1,91 @@
+--- base.dts	2026-12-14 00:21:20.826864600 +0300
++++ idle.dts	2026-12-14 00:22:04.974053900 +0300
+@@ -31,62 +31,6 @@
+ 		#address-cells = <0x01>;
+ 		#size-cells = <0x00>;
+ 
+-		cpu@0 {
+-			compatible = "arm,cortex-a53";
+-			reg = <0x00>;
+-			device_type = "cpu";
+-			enable-method = "psci";
+-			clocks = <0x02>;
+-			operating-points-v2 = <0x03>;
+-			next-level-cache = <0x04>;
+-			#cooling-cells = <0x02>;
+-			phandle = <0x0c>;
+-
+-			l2-cache {
+-				compatible = "cache";
+-				cache-level = <0x02>;
+-				cache-size = <0x80000>;
+-				cache-unified;
+-				phandle = <0x04>;
+-			};
+-		};
+-
+-		cpu@1 {
+-			compatible = "arm,cortex-a53";
+-			reg = <0x01>;
+-			device_type = "cpu";
+-			enable-method = "psci";
+-			clocks = <0x02>;
+-			operating-points-v2 = <0x03>;
+-			next-level-cache = <0x04>;
+-			#cooling-cells = <0x02>;
+-			phandle = <0x0d>;
+-		};
+-
+-		cpu@2 {
+-			compatible = "arm,cortex-a53";
+-			reg = <0x02>;
+-			device_type = "cpu";
+-			enable-method = "psci";
+-			clocks = <0x02>;
+-			operating-points-v2 = <0x03>;
+-			next-level-cache = <0x04>;
+-			#cooling-cells = <0x02>;
+-			phandle = <0x0e>;
+-		};
+-
+-		cpu@3 {
+-			compatible = "arm,cortex-a53";
+-			reg = <0x03>;
+-			device_type = "cpu";
+-			enable-method = "psci";
+-			clocks = <0x02>;
+-			operating-points-v2 = <0x03>;
+-			next-level-cache = <0x04>;
+-			#cooling-cells = <0x02>;
+-			phandle = <0x0f>;
+-		};
+-
+ 		cpu@100 {
+ 			compatible = "arm,cortex-a53";
+ 			reg = <0x100>;
+@@ -156,25 +100,6 @@
+ 			cluster0 {
+ 
+ 				core0 {
+-					cpu = <0x0c>;
+-				};
+-
+-				core1 {
+-					cpu = <0x0d>;
+-				};
+-
+-				core2 {
+-					cpu = <0x0e>;
+-				};
+-
+-				core3 {
+-					cpu = <0x0f>;
+-				};
+-			};
+-
+-			cluster1 {
+-
+-				core0 {
+ 					cpu = <0x10>;
+ 				};
+ 

@@ -1,0 +1,28 @@
+PAYLOAD PROVENANCE — VERIFIED LOCAL IDENTITIES, HARDWARE SESSION NOT PERFORMED
+
+DTB: source /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/artifacts/dtb/sdm429-lenovo-tbx505x.dtb
+Destination payload/dtb/sdm429-lenovo-tbx505x.dtb
+SHA256 4eeb4cce8d3c4e4614e2b282240229adfdd4d7e5c92df5334b38d751ba2d634d
+Audit: REVIEWED_REFERENCE, static identity checked; Stage A not yet deployed/tested.
+
+MSM: source /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/msm.ko
+Destination payload/modules/msm.ko
+SHA256 af8baf374627c388484ced7e52833580d8861edb2d08c6bfc44586e9e556b4b6
+Audit: REVIEWED_REFERENCE, static ABI/identity checked; earlier native-probe attribution is historical handoff/analysis, not raw hardware capture in this VM.
+
+Panel: source /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/panel-inx-ili9881c-800p.ko
+Destination payload/modules/panel-inx-ili9881c-800p.ko
+SHA256 785c64308e1a9b71257be9fd610440a2e84fa6b681c49d82919f85d678f013d6
+Audit: REVIEWED_REFERENCE, static ABI/identity checked; hardware operation not independently proven.
+
+UBWC: source /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/ubwc_config.ko
+Destination payload/modules/ubwc_config.ko
+SHA256 397959eb4620fe7583f1094a2ec279b54d15bc32405b058f3cea7bc02cb1b953
+Audit: REVIEWED_REFERENCE, static ABI/identity checked; hardware operation not independently proven.
+
+Historical BUILD_INFO: /work/tbx505x/artifacts/test-bundles/tbx505x-test-bundles/display-cold-01/final-clang22-nobtf/BUILD_INFO.txt
+Historical HEAD 57ea9b913b941efb86215f9997e13c8ad7172986 with dirty source paths, Clang 22.1.8, LLD 22.1.8, empty LOCALVERSION=, reference config hash 72c151f1..., generated config hash 0c5bfe13..., and BTF stripping. Historical absolute /home/parallels build/source paths have moved. Current dirty-source contents were not proven byte-identical to the old build inputs.
+
+FAILED IMAGE EXCLUSION: c62ef2a9c5787e8b14f645bc0ab174b460892e2bbc45190bbd76ca485f76db4b is a failed full Image, including the byte-identical file under /work/tbx505x/artifacts/known-good/clang22-critical/symbols/Image. It is NOT included. The known-good directory label does not override hash identity. Associated instrumented msm.ko 7d87a32c... is also excluded.
+
+Stock DTB reference: VM pmbootstrap chroot /boot/sdm429-lenovo-tbx505x.dtb SHA256 f1e33bf16e6a35e945ff2bf205817f014208f94598d93600d4c27df8b5ef0637. This is NOT a verified tablet stock hash. Stage A backs up and hashes the actual tablet file; it does not require it to match the VM reference.

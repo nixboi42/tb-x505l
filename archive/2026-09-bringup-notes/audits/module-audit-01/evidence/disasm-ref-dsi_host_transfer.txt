@@ -1,0 +1,68 @@
+
+Disassembly of section .text:
+
+000000000007cfec <dsi_host_transfer>:
+   7cfec:      	nop
+   7cff0:      	nop
+   7cff4:      	cbz	x1, 0x7d050 <dsi_host_transfer+0x64>
+   7cff8:      	ldrb	w8, [x0, #0x229]
+   7cffc:      	cmp	w8, #0x1
+   7d000:      	b.ne	0x7d050 <dsi_host_transfer+0x64>
+   7d004:      	str	x30, [x18], #0x8
+   7d008:      	stp	x29, x30, [sp, #-0x20]!
+   7d00c:      	stp	x20, x19, [sp, #0x10]
+   7d010:      	mov	x29, sp
+   7d014:      	mov	x20, x0
+   7d018:      	add	x0, x0, #0x168
+   7d01c:      	mov	x19, x1
+   7d020:      	bl	0x7d020 <dsi_host_transfer+0x34>
+   7d024:      	ldr	w0, [x20, #0x30]
+   7d028:      	mov	x1, x19
+   7d02c:      	bl	0x7d02c <dsi_host_transfer+0x40>
+   7d030:      	mov	w19, w0
+   7d034:      	add	x0, x20, #0x168
+   7d038:      	bl	0x7d038 <dsi_host_transfer+0x4c>
+   7d03c:      	sxtw	x0, w19
+   7d040:      	ldp	x20, x19, [sp, #0x10]
+   7d044:      	ldp	x29, x30, [sp], #0x20
+   7d048:      	ldr	x30, [x18, #-0x8]!
+   7d04c:      	ret
+   7d050:      	mov	x0, #-0x16              // =-22
+   7d054:      	ret
+   7d058:      	ldar	w9, [x9]
+   7d05c:      	ldar	w9, [x9]
+   7d060:      	ldar	w26, [x8]
+   7d064:      	ldar	w20, [x8]
+   7d068:      	ldar	w8, [x8]
+   7d06c:      	ldar	w8, [x8]
+   7d070:      	ldar	w8, [x8]
+   7d074:      	ldar	w8, [x8]
+   7d078:      	ldar	w8, [x8]
+   7d07c:      	ldar	w8, [x8]
+   7d080:      	ldar	w8, [x8]
+   7d084:      	ldar	w8, [x8]
+   7d088:      	ldar	w8, [x8]
+   7d08c:      	ldar	w8, [x8]
+   7d090:      	ldar	w8, [x8]
+   7d094:      	ldar	w8, [x8]
+   7d098:      	ldar	w8, [x8]
+   7d09c:      	ldar	w8, [x8]
+   7d0a0:      	ldar	w8, [x8]
+   7d0a4:      	ldar	w8, [x8]
+   7d0a8:      	ldar	w4, [x8]
+   7d0ac:      	ldar	w4, [x8]
+   7d0b0:      	ldar	w4, [x8]
+   7d0b4:      	ldar	w4, [x8]
+   7d0b8:      	ldar	w8, [x8]
+   7d0bc:      	ldar	w8, [x8]
+   7d0c0:      	ldar	w8, [x8]
+   7d0c4:      	ldar	w8, [x8]
+   7d0c8:      	ldar	w8, [x8]
+   7d0cc:      	ldar	w20, [x8]
+   7d0d0:      	ldar	w8, [x8]
+   7d0d4:      	ldar	w9, [x9]
+   7d0d8:      	ldar	w9, [x9]
+   7d0dc:      	ldar	w8, [x8]
+   7d0e0:      	ldar	w21, [x8]
+   7d0e4:      	ldar	w8, [x8]
+   7d0e8:      	ldar	w8, [x8]

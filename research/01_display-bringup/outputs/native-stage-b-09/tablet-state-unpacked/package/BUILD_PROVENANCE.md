@@ -1,0 +1,7 @@
+# Probe-10 build provenance
+
+Parent Probe09 module ab0dc96aee2c9b9c722a0fec1d24d03d0e9112a64577d0996b9a8121816a8b29, package e0180c0392c2f72cc903759ea2a9e61eb7333ee2ecb11a7404f2078cf2302c2f, evidence 1db7c3d704a83fe9694c733b84a7539bbaa0ab2f834803a8cbcfb64b122e88cd verified before creation.
+
+Separate /home/user/tbx505x/session-2026-09-27/dsi-video-build-10/{source,build,objects-probe10}. Accepted HEAD57ea9b913b941efb86215f9997e13c8ad7172986. Parent tracked diff SHA f896f39b9762d91913e1b52a3dd5dc7f3f0f105e8c18eb16353651fd92261d7b applied; all accepted untracked PHY/trace files copied, build/config copied. Git shared clone failed at alternate-object nesting limit; full nonlocal clone failed on unavailable historical parent object. Successful shallow nonlocal depth1 clone preserves exact HEAD and is self-contained; failed empty paths not deleted/replaced manually. No parent git/source mutation.
+
+Same accepted config SHA64728f20c2e3e8f2d8602f90147a3cf1d48c82e7b95efc5e2314796d346d8803, repaired pahole1.31,Clang/LLD22. modules_prepare then MSM-only M/MO -j4 build, no kernel/DTB/initramfs/boot image or install. Full output build-01.log, commands session-files/probe10-build.sh. New exact three-file observation diff SHA88f4df60fa099906f7f1d3373c55fb51017a557412ebb170d3f84716a1c8f188. Actual ELF identity recorded after build in abi-validation.txt and package-identities.json. Source identity RELATED_SOURCE, not exact stock.

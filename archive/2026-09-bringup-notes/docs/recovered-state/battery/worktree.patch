@@ -1,0 +1,94 @@
+diff --git a/arch/arm64/boot/dts/qcom/pmi632.dtsi b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+index 8c899d148e461c4737c70f5d53f8568545b8b435..7d689b1d7900b64bf583d3a0b587f8a2d85b6e51 100644
+--- a/arch/arm64/boot/dts/qcom/pmi632.dtsi
++++ b/arch/arm64/boot/dts/qcom/pmi632.dtsi
+@@ -178,6 +178,7 @@ pmi632_gpios: gpio@c000 {
+ 			interrupt-controller;
+ 			#interrupt-cells = <2>;
+ 		};
++
+ 	};
+ 
+ 	pmic@3 {
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891bd19fb4307bce3a06c2ee8ef066aa038..be4dc1ada6761438e67d2f9c2aa8b5db33ac2b84 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -112,6 +112,43 @@ vph_pwr: vph-pwr-regulator {
+ 	};
+ };
+ 
++/*
++ * Future QG-1 temperature reference only; QG-0 deliberately does not
++ * consume BAT_THERM: ATL 10 kOhm beta 3435, LWN 10 kOhm beta 3380.
++ */
++&spmi_bus {
++	pmic@2 {
++		pmi632_qg_monitor: qg-monitor@4800 {
++			compatible = "qcom,pmi632-qg-monitor";
++			reg = <0x4800>;
++			io-channels = <&pmi632_adc ADC5_BAT_ID_100K_PU>;
++			io-channel-names = "batt-id";
++
++			profile-atl {
++				qcom,battery-id-ohms = <56000>;
++				qcom,battery-id-tolerance-percent = <15>;
++				qcom,battery-type = "ATL_4850mAH_FG_averaged_MasterSlave_Jan3th2019";
++			};
++			profile-lwn {
++				qcom,battery-id-ohms = <21000>;
++				qcom,battery-id-tolerance-percent = <15>;
++				qcom,battery-type = "LWN_Sunwoda_4850mAH_FG_averaged_MasterSlave_Jan3th2019";
++			};
++		};
++
++		/*
++		 * This passive observer reads the four SMB5 peripherals below.
++		 * pmi632_vbus at 0x1100 remains disabled; do not enable a
++		 * functional DCDC driver while this board monitor is enabled.
++		 */
++		pmi632_smb5_monitor: smb5-monitor@1000 {
++			compatible = "qcom,pmi632-smb5-monitor";
++			reg = <0x1000>, <0x1100>, <0x1200>, <0x1300>;
++			reg-names = "chgr", "dcdc", "batif", "usbin";
++		};
++	};
++};
++
+ &adsp {
+ 	status = "okay";
+ };
+diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
+index abd0e4a63f64d85740d5e20c9335f40db66feb82..bb74c58a7ad5baae1eaf0199437488ec519e65f7 100644
+--- a/drivers/power/supply/Kconfig
++++ b/drivers/power/supply/Kconfig
+@@ -9,6 +9,18 @@ menuconfig POWER_SUPPLY
+ 
+ if POWER_SUPPLY
+ 
++config POWER_SUPPLY_PMI632_QG_MONITOR
++	tristate "Passive PMI632 QG monitor"
++	depends on REGMAP && IIO && OF
++	help
++	  Read-only battery voltage, temperature and ID from PMI632 QG.
++
++config POWER_SUPPLY_PMI632_SMB5_MONITOR
++	tristate "Passive PMI632 SMB5 status monitor"
++	depends on REGMAP && OF
++	help
++	  Read-only USB and charger state monitor for PMI632 SMB5.
++
+ config POWER_SUPPLY_DEBUG
+ 	bool "Power supply debug"
+ 	help
+diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
+index 1cf0339f523a4555d3b5c1c72a8dd137ce7b692a..ee43a2002ce615f23f7415d8e1fd72dfcc9cd543 100644
+--- a/drivers/power/supply/Makefile
++++ b/drivers/power/supply/Makefile
+@@ -1,4 +1,6 @@
+ # SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_POWER_SUPPLY_PMI632_QG_MONITOR) += pmi632-qg-monitor.o
++obj-$(CONFIG_POWER_SUPPLY_PMI632_SMB5_MONITOR) += pmi632-smb5-monitor.o
+ subdir-ccflags-$(CONFIG_POWER_SUPPLY_DEBUG) := -DDEBUG
+ 
+ power_supply-y				:= power_supply_core.o

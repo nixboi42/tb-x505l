@@ -1,0 +1,747 @@
+From 4e76505b1451b11cbbdd0fe5e3904282e9e0cdab Mon Sep 17 00:00:00 2001
+From: DisplayFreeze <display-freeze@localhost>
+Date: Sun, 4 Oct 2026 23:14:36 +0300
+Subject: [PATCH 4/6] drm/msm/dsi: add board-scoped TB-X505X 12nm PHY and PLL
+ support
+
+The base lacks a 12nm PHY implementation. Preserve the working PLL/rate,
+divider, SSC and enable/disable programming, and require the vcca supply
+through the existing balanced bulk-regulator framework. Limit fixed data
+to TB-X505X host0; other 12nm devices require separate validated data.
+
+Use Lenovo INX raw timings 1b0b0c070509070b, unchanged except explicit OR
+masks. Data-lane HS0/TRAIL/REQ write 85/49/07 at 1c8/1cc/1c0. All63 stock
+candidates agree; erroneous50/90/70 produced early video FIFO overflow.
+Correcting those three bytes made Probe-12 fully usable with brightness.
+Keep proven rates/topology; remove temporary tracing, not the lock poll.
+---
+ drivers/gpu/drm/msm/Kconfig                |   8 +
+ drivers/gpu/drm/msm/Makefile               |   1 +
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.c      |   4 +
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy.h      |   1 +
+ drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c | 655 +++++++++++++++++++++
+ 5 files changed, 669 insertions(+)
+ create mode 100644 drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+
+diff --git a/drivers/gpu/drm/msm/Kconfig b/drivers/gpu/drm/msm/Kconfig
+index 250246f81..736e12a33 100644
+--- a/drivers/gpu/drm/msm/Kconfig
++++ b/drivers/gpu/drm/msm/Kconfig
+@@ -138,6 +138,14 @@ config DRM_MSM_DSI
+ 	  Choose this option if you have a need for MIPI DSI connector
+ 	  support.
+ 
++config DRM_MSM_DSI_12NM_PHY
++	bool "Enable DSI 12nm PHY driver in MSM DRM"
++	depends on DRM_MSM_DSI
++	default y
++	help
++	  Enable the board-scoped 12nm DSI PHY/PLL support for the Lenovo
++	  TB-X505X. Other 12nm platforms need their own clock and timing data.
++
+ config DRM_MSM_DSI_28NM_PHY
+ 	bool "Enable DSI 28nm PHY driver in MSM DRM"
+ 	depends on DRM_MSM_DSI
+diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
+index ba45e99be..4f1ff5256 100644
+--- a/drivers/gpu/drm/msm/Makefile
++++ b/drivers/gpu/drm/msm/Makefile
+@@ -155,6 +155,7 @@ msm-display-$(CONFIG_DRM_MSM_DSI) += dsi/dsi.o \
+ 			dsi/dsi_manager.o \
+ 			dsi/phy/dsi_phy.o
+ 
++msm-display-$(CONFIG_DRM_MSM_DSI_12NM_PHY) += dsi/phy/dsi_phy_12nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_PHY) += dsi/phy/dsi_phy_28nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_20NM_PHY) += dsi/phy/dsi_phy_20nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_8960_PHY) += dsi/phy/dsi_phy_28nm_8960.o
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+index c59375aaa..f88450657 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -514,6 +514,10 @@ int msm_dsi_cphy_timing_calc_v4(struct msm_dsi_dphy_timing *timing,
+ }
+ 
+ static const struct of_device_id dsi_phy_dt_match[] = {
++#ifdef CONFIG_DRM_MSM_DSI_12NM_PHY
++	{ .compatible = "qcom,dsi-phy-12nm",
++	  .data = &dsi_phy_12nm_cfgs },
++#endif
+ #ifdef CONFIG_DRM_MSM_DSI_28NM_PHY
+ 	{ .compatible = "qcom,dsi-phy-28nm-hpm",
+ 	  .data = &dsi_phy_28nm_hpm_cfgs },
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+index c01784ca3..fac2ec4cb 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+@@ -46,6 +46,7 @@ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8226_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8937_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8960_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_20nm_cfgs;
++extern const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_6150_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_660_cfgs;
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+new file mode 100644
+index 000000000..08761c77b
+--- /dev/null
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+@@ -0,0 +1,655 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Qualcomm 12nm DSI PHY/PLL support for the Lenovo TB-X505X INX panel.
++ *
++ * This is intentionally device-specific for the Lenovo TB-X505X family:
++ * 4 DSI lanes, RGB888.  The clock topology is fixed to the combination used
++ * by this panel: VCO / 8 / 4 for byte clock and VCO / 4 / 6 for pixel clock.
++ *
++ * PHY and PLL programming is based on Qualcomm's downstream 12nm DSI code.
++ */
++
++#include <linux/clk-provider.h>
++#include <linux/delay.h>
++#include <linux/iopoll.h>
++#include <linux/math64.h>
++#include <linux/of.h>
++
++#include "dsi_phy.h"
++
++#define VCO_REF_CLK_RATE                        19200000UL
++#define VCO_MIN_RATE                            1000000000UL
++#define VCO_MAX_RATE                            2000000000UL
++
++#define DSI_PLL_POLL_DELAY_US                    15
++#define DSI_PLL_POLL_TIMEOUT_US                  1000
++
++/* Shared 12nm PHY/PLL register window. */
++#define T_TA_GO_TIM_COUNT                        0x014
++#define T_TA_SURE_TIM_COUNT                      0x018
++
++#define DSIPHY_PLL_POWERUP_CTRL                  0x034
++#define DSIPHY_PLL_PROP_CHRG_PUMP_CTRL           0x038
++#define DSIPHY_PLL_INTEG_CHRG_PUMP_CTRL          0x03c
++#define DSIPHY_PLL_ANA_TST_LOCK_ST_OVR_CTRL      0x044
++#define DSIPHY_PLL_VCO_CTRL                      0x048
++#define DSIPHY_PLL_GMP_CTRL_DIG_TST              0x04c
++#define DSIPHY_PLL_PHA_ERR_CTRL_0                0x050
++#define DSIPHY_PLL_LOCK_FILTER                   0x054
++#define DSIPHY_PLL_UNLOCK_FILTER                 0x058
++#define DSIPHY_PLL_INPUT_DIV_PLL_OVR             0x05c
++#define DSIPHY_PLL_LOOP_DIV_RATIO_0              0x060
++#define DSIPHY_PLL_INPUT_LOOP_DIV_RAT_CTRL       0x064
++#define DSIPHY_PLL_PRO_DLY_RELOCK                0x06c
++#define DSIPHY_PLL_CHAR_PUMP_BIAS_CTRL           0x070
++#define DSIPHY_PLL_LOCK_DET_MODE_SEL             0x074
++#define DSIPHY_PLL_ANA_PROG_CTRL                 0x07c
++
++#define DSIPHY_HS_FREQ_RAN_SEL                   0x110
++#define DSIPHY_SLEWRATE_FSM_OVR_CTRL             0x280
++#define DSIPHY_SLEWRATE_DDL_LOOP_CTRL            0x28c
++#define DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_0       0x290
++#define DSIPHY_PLL_PHA_ERR_CTRL_1                0x2e4
++#define DSIPHY_PLL_LOOP_DIV_RATIO_1              0x2e8
++#define DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_1       0x328
++
++#define DSIPHY_SSC10                             0x360
++#define DSIPHY_SSC11                             0x364
++#define DSIPHY_SSC12                             0x368
++#define DSIPHY_SSC13                             0x36c
++#define DSIPHY_SSC14                             0x370
++#define DSIPHY_SSC15                             0x374
++#define DSIPHY_SSC0                              0x394
++#define DSIPHY_SSC1                              0x398
++#define DSIPHY_SSC2                              0x39c
++#define DSIPHY_SSC3                              0x3a0
++#define DSIPHY_SSC4                              0x3a4
++#define DSIPHY_SSC5                              0x3a8
++#define DSIPHY_SSC6                              0x3ac
++#define DSIPHY_SSC7                              0x3b0
++#define DSIPHY_SSC8                              0x3b4
++#define DSIPHY_SSC9                              0x3b8
++#define DSIPHY_STAT0                             0x3e0
++#define DSIPHY_CTRL0                             0x3e8
++#define DSIPHY_SYS_CTRL                          0x3f0
++#define DSIPHY_PLL_CTRL                          0x3f8
++#define REQ_DLY                                  0x3fc
++
++#define HSTX_DRIV_INDATA_CTRL_CLKLANE            0x0c0
++#define HSTX_DATAREV_CTRL_CLKLANE                0x0d4
++#define HSTX_DRIV_INDATA_CTRL_LANE0              0x100
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE0       0x114
++#define HSTX_DRIV_INDATA_CTRL_LANE1              0x140
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE1       0x154
++#define HSTX_CLKLANE_REQSTATE_TIM_CTRL           0x180
++#define HSTX_CLKLANE_HS0STATE_TIM_CTRL           0x188
++#define HSTX_CLKLANE_TRALSTATE_TIM_CTRL          0x18c
++#define HSTX_CLKLANE_CLKPOSTSTATE_TIM_CTRL       0x194
++#define HSTX_DATALANE_REQSTATE_TIM_CTRL          0x1c0
++#define HSTX_DATALANE_HS0STATE_TIM_CTRL          0x1c8
++#define HSTX_DATALANE_TRAILSTATE_TIM_CTRL        0x1cc
++#define HSTX_DATALANE_EXITSTATE_TIM_CTRL         0x1d0
++#define HSTX_DRIV_INDATA_CTRL_LANE2              0x200
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE2       0x214
++#define HSTX_DRIV_INDATA_CTRL_LANE3              0x240
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE3       0x254
++
++struct dsi_pll_12nm_ssc {
++	u32 peak;
++	u32 step;
++	u32 mint;
++	u32 frac_den;
++	u32 frac_quot;
++	u32 frac_rem;
++};
++
++struct dsi_pll_12nm {
++	struct clk_hw clk_hw;
++	struct msm_dsi_phy *phy;
++	unsigned long vco_rate;
++};
++
++#define to_pll_12nm(_hw) container_of(_hw, struct dsi_pll_12nm, clk_hw)
++
++static unsigned long dsi_12nm_vco_quantize_rate(unsigned long rate,
++						 u32 *m_div)
++{
++	u64 min_m_div, max_m_div, divider;
++
++	min_m_div = DIV_ROUND_UP_ULL((u64)VCO_MIN_RATE * 4,
++					     VCO_REF_CLK_RATE);
++	max_m_div = div_u64((u64)VCO_MAX_RATE * 4,
++					   VCO_REF_CLK_RATE);
++	divider = DIV_ROUND_CLOSEST_ULL((u64)rate * 4,
++					       VCO_REF_CLK_RATE);
++	divider = clamp_t(u64, divider, min_m_div, max_m_div);
++
++	if (m_div)
++		*m_div = (u32)divider;
++
++	return div_u64((u64)VCO_REF_CLK_RATE * divider, 4);
++}
++
++static void dsi_12nm_hstx_ctrl(struct msm_dsi_phy *phy, bool enable)
++{
++	u32 val = enable ? BIT(2) | BIT(3) : 0;
++	void __iomem *base = phy->base;
++
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_CLKLANE);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE0);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE1);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE2);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE3);
++	wmb();
++}
++
++static u32 dsi_12nm_hsfreqrange(unsigned long target_freq)
++{
++	/* Qualcomm table is indexed by lane bit clock, target_freq * 2. */
++	static const struct {
++		u16 upper_mhz;
++		u8 code;
++	} ranges[] = {
++		{   90, 0x00 }, {  100, 0x10 }, {  110, 0x20 },
++		{  120, 0x30 }, {  130, 0x01 }, {  140, 0x11 },
++		{  150, 0x21 }, {  160, 0x31 }, {  170, 0x02 },
++		{  180, 0x12 }, {  190, 0x22 }, {  205, 0x32 },
++		{  220, 0x03 }, {  235, 0x13 }, {  250, 0x23 },
++		{  275, 0x33 }, {  300, 0x04 }, {  325, 0x14 },
++		{  350, 0x25 }, {  400, 0x35 }, {  450, 0x05 },
++		{  500, 0x16 }, {  550, 0x26 }, {  600, 0x37 },
++		{  650, 0x07 }, {  700, 0x18 }, {  750, 0x28 },
++		{  800, 0x39 }, {  850, 0x09 }, {  900, 0x19 },
++		{  950, 0x29 }, { 1000, 0x3a }, { 1050, 0x0a },
++		{ 1100, 0x1a }, { 1150, 0x2a }, { 1200, 0x3b },
++		{ 1250, 0x0b }, { 1300, 0x1b }, { 1350, 0x2b },
++		{ 1400, 0x3c }, { 1450, 0x0c }, { 1500, 0x1c },
++		{ 1550, 0x2c }, { 1600, 0x3d }, { 1650, 0x0d },
++		{ 1700, 0x1d }, { 1750, 0x2e }, { 1800, 0x3e },
++		{ 1850, 0x0e }, { 1900, 0x1e }, { 1950, 0x2f },
++		{ 2000, 0x3f }, { 2050, 0x0f }, { 2100, 0x40 },
++		{ 2150, 0x41 }, { 2200, 0x42 }, { 2250, 0x43 },
++		{ 2300, 0x44 }, { 2350, 0x45 }, { 2400, 0x46 },
++		{ 2450, 0x47 }, { 2500, 0x48 },
++	};
++	u64 bitclk_mhz = div_u64((u64)target_freq * 2, 1000000);
++	unsigned int i;
++
++	if (bitclk_mhz < 80)
++		return 0x49;
++
++	for (i = 0; i < ARRAY_SIZE(ranges); i++)
++		if (bitclk_mhz < ranges[i].upper_mhz)
++			return ranges[i].code;
++
++	return 0x49;
++}
++
++static u32 dsi_12nm_vco_range_bits(unsigned long target_freq)
++{
++	u64 mhz = div_u64(target_freq, 1000000);
++
++	if (mhz <= 1250 && mhz >= 1092)
++		return 2;
++	if (mhz < 1092 && mhz >= 950)
++		return 3;
++	if (mhz < 950 && mhz >= 712)
++		return 1;
++	if (mhz < 712 && mhz >= 546)
++		return 2;
++	if (mhz < 546 && mhz >= 475)
++		return 3;
++	if (mhz < 475 && mhz >= 356)
++		return 1;
++	if (mhz < 356 && mhz >= 273)
++		return 2;
++	if (mhz < 273 && mhz >= 237)
++		return 3;
++	if (mhz < 237 && mhz >= 178)
++		return 1;
++	if (mhz < 178 && mhz >= 136)
++		return 2;
++	if (mhz < 136 && mhz >= 118)
++		return 3;
++	if (mhz < 118 && mhz >= 89)
++		return 1;
++	if (mhz < 89 && mhz >= 68)
++		return 2;
++	if (mhz < 68 && mhz >= 57)
++		return 3;
++	if (mhz < 57 && mhz >= 44)
++		return 1;
++
++	return 2;
++}
++
++static u32 dsi_12nm_gcd(u32 a, u32 b)
++{
++	while (b) {
++		u32 t = a % b;
++		a = b;
++		b = t;
++	}
++	return a;
++}
++
++static u64 dsi_12nm_multi_int_x100(unsigned long rate, u32 *rem)
++{
++	u32 remainder;
++	u64 integer;
++
++	integer = div_u64_rem(rate, VCO_REF_CLK_RATE, &remainder);
++	integer *= 100;
++
++	if (remainder < VCO_REF_CLK_RATE / 4) {
++		*rem = remainder;
++		return integer;
++	}
++	if (remainder < VCO_REF_CLK_RATE / 2) {
++		*rem = remainder - VCO_REF_CLK_RATE / 4;
++		return integer + 25;
++	}
++	if (remainder < (3 * VCO_REF_CLK_RATE) / 4) {
++		*rem = remainder - VCO_REF_CLK_RATE / 2;
++		return integer + 50;
++	}
++
++	*rem = remainder - (3 * VCO_REF_CLK_RATE) / 4;
++	return integer + 75;
++}
++
++static void dsi_12nm_calc_ssc(unsigned long rate, struct dsi_pll_12nm_ssc *ssc)
++{
++	const u64 p2_17 = 131072;
++	const u64 p2_10 = 1024;
++	const u32 ssc_ppm = 5000;
++	const u32 ssc_freq = 31500;
++	u64 multi_x100, temp;
++	u32 rem1, rem2;
++	u32 gcd;
++
++	multi_x100 = dsi_12nm_multi_int_x100(rate, &rem1);
++
++	temp = multi_x100 * ssc_ppm * p2_17;
++	temp = div_u64(temp, 100);
++	ssc->peak = div_u64(temp, 1000000);
++
++	ssc->step = div_u64((u64)ssc->peak * ssc_freq * p2_10,
++				VCO_REF_CLK_RATE);
++	ssc->mint = div_u64(multi_x100 * 4, 100) - 32;
++
++	gcd = dsi_12nm_gcd((u32)rate, (u32)VCO_REF_CLK_RATE);
++	ssc->frac_den = VCO_REF_CLK_RATE / gcd;
++
++	temp = (u64)rem1 * p2_17;
++	ssc->frac_quot = div_u64_rem(temp, VCO_REF_CLK_RATE, &rem2);
++	ssc->frac_rem = div_u64((u64)rem2 * ssc->frac_den,
++				VCO_REF_CLK_RATE);
++}
++
++static void dsi_12nm_commit_ssc(void __iomem *base,
++				const struct dsi_pll_12nm_ssc *ssc)
++{
++	writel(0x27, base + DSIPHY_SSC0);
++	writel(ssc->mint & 0xff, base + DSIPHY_SSC7);
++	writel((ssc->mint >> 8) & 0xff, base + DSIPHY_SSC8);
++	writel(ssc->peak & 0xff, base + DSIPHY_SSC1);
++	writel((ssc->peak >> 8) & 0xff, base + DSIPHY_SSC2);
++	writel((ssc->peak >> 16) & 0xf, base + DSIPHY_SSC3);
++	writel(ssc->step & 0xff, base + DSIPHY_SSC4);
++	writel((ssc->step >> 8) & 0xff, base + DSIPHY_SSC5);
++	writel((ssc->step >> 16) & 0x1f, base + DSIPHY_SSC6);
++	writel(ssc->frac_quot & 0xff, base + DSIPHY_SSC10);
++	writel((ssc->frac_quot >> 8) & 0xff, base + DSIPHY_SSC11);
++	writel(ssc->frac_rem & 0xff, base + DSIPHY_SSC12);
++	writel((ssc->frac_rem >> 8) & 0xff, base + DSIPHY_SSC13);
++	writel(ssc->frac_den & 0xff, base + DSIPHY_SSC14);
++	writel((ssc->frac_den >> 8) & 0xff, base + DSIPHY_SSC15);
++}
++
++static int dsi_pll_12nm_vco_set_rate(struct clk_hw *hw, unsigned long rate,
++				      unsigned long parent_rate)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	void __iomem *base = pll->phy->base;
++	struct dsi_pll_12nm_ssc ssc;
++	unsigned long target_freq, actual_rate;
++	u32 hsfreqrange, osc_freq_target, m_div, fsm_ovr;
++	u32 vco_ctrl;
++	u64 bitclk_mhz;
++
++	if (rate < VCO_MIN_RATE || rate > VCO_MAX_RATE)
++		return -EINVAL;
++
++	/*
++	 * TB-X505X fixed topology:
++	 *   byte  = VCO / 8 / 4 = VCO / 32
++	 *   pixel = VCO / 4 / 6 = VCO / 24
++	 */
++	/* The loop divider is a quarter-step multiplier from the 19.2 MHz ref. */
++	actual_rate = dsi_12nm_vco_quantize_rate(rate, &m_div);
++	target_freq = actual_rate / 8;
++	bitclk_mhz = div_u64((u64)target_freq * 2, 1000000);
++
++	hsfreqrange = dsi_12nm_hsfreqrange(target_freq);
++	osc_freq_target = target_freq <= 1000000000UL ? 1315 :
++			  target_freq <= 1500000000UL ? 1839 : 0;
++	fsm_ovr = (bitclk_mhz > 1500 && bitclk_mhz <= 2500) ? 0 : BIT(6);
++
++	/* Common PLL programming from Qualcomm's 12nm downstream driver. */
++	writel(0x01, base + DSIPHY_CTRL0);
++	writel(0x05, base + DSIPHY_PLL_CTRL);
++	writel(0x01, base + DSIPHY_SLEWRATE_DDL_LOOP_CTRL);
++	writel((hsfreqrange & 0x7f) | BIT(7), base + DSIPHY_HS_FREQ_RAN_SEL);
++	writel(osc_freq_target & 0x7f,
++	       base + DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_0);
++	writel((osc_freq_target >> 7) & 0x1f,
++	       base + DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_1);
++	writel(0x30, base + DSIPHY_PLL_INPUT_LOOP_DIV_RAT_CTRL);
++	writel(m_div & 0x3f, base + DSIPHY_PLL_LOOP_DIV_RATIO_0);
++	writel((m_div >> 6) & 0x3f, base + DSIPHY_PLL_LOOP_DIV_RATIO_1);
++	writel(0x60, base + DSIPHY_PLL_INPUT_DIV_PLL_OVR);
++	writel(0x05, base + DSIPHY_PLL_PROP_CHRG_PUMP_CTRL);
++	writel(0x00, base + DSIPHY_PLL_INTEG_CHRG_PUMP_CTRL);
++	writel(0x10, base + DSIPHY_PLL_GMP_CTRL_DIG_TST);
++	writel(0x03, base + DSIPHY_PLL_ANA_PROG_CTRL);
++	writel(0x50, base + DSIPHY_PLL_ANA_TST_LOCK_ST_OVR_CTRL);
++	writel(fsm_ovr, base + DSIPHY_SLEWRATE_FSM_OVR_CTRL);
++	writel(0x01, base + DSIPHY_PLL_PHA_ERR_CTRL_0);
++	writel(0x00, base + DSIPHY_PLL_PHA_ERR_CTRL_1);
++	writel(0xff, base + DSIPHY_PLL_LOCK_FILTER);
++	writel(0x03, base + DSIPHY_PLL_UNLOCK_FILTER);
++	writel(0x0c, base + DSIPHY_PLL_PRO_DLY_RELOCK);
++	writel(0x02, base + DSIPHY_PLL_LOCK_DET_MODE_SEL);
++
++	/* SDM439 downstream enables 5000 ppm / 31.5 kHz down-spread SSC. */
++	dsi_12nm_calc_ssc(actual_rate, &ssc);
++	dsi_12nm_commit_ssc(base, &ssc);
++
++	/* post_div_mux = /8: VCO_CTRL base 0x20, cpbias = 0. */
++	vco_ctrl = 0x20 | dsi_12nm_vco_range_bits(target_freq) | BIT(6);
++	writel(vco_ctrl, base + DSIPHY_PLL_VCO_CTRL);
++	writel(BIT(4), base + DSIPHY_PLL_CHAR_PUMP_BIAS_CTRL);
++
++	/* gp_div_mux = /4 (selector 2), then pixel divider = /6 (raw 5). */
++	writel((2 << 5) | 0x05, base + DSIPHY_PLL_CTRL);
++	writel(5, base + DSIPHY_SSC9);
++
++	wmb();
++	pll->vco_rate = actual_rate;
++
++	return 0;
++}
++
++static unsigned long dsi_pll_12nm_vco_recalc_rate(struct clk_hw *hw,
++					   unsigned long parent_rate)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	void __iomem *base = pll->phy->base;
++	u32 m_div;
++
++	if (pll->vco_rate)
++		return pll->vco_rate;
++
++	m_div = readl(base + DSIPHY_PLL_LOOP_DIV_RATIO_0) & 0x3f;
++	m_div |= (readl(base + DSIPHY_PLL_LOOP_DIV_RATIO_1) & 0x3f) << 6;
++	if (!m_div)
++		return 0;
++
++	return div_u64((u64)parent_rate * m_div, 4);
++}
++
++static int dsi_pll_12nm_vco_determine_rate(struct clk_hw *hw,
++					    struct clk_rate_request *req)
++{
++	req->rate = clamp_t(unsigned long, req->rate,
++			    VCO_MIN_RATE, VCO_MAX_RATE);
++	req->rate = dsi_12nm_vco_quantize_rate(req->rate, NULL);
++	return 0;
++}
++
++static int dsi_pll_12nm_vco_prepare(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 status;
++	int ret;
++
++	if (phy->pll_on)
++		return 0;
++
++	if (!pll->vco_rate) {
++		ret = dsi_pll_12nm_vco_set_rate(hw, VCO_MIN_RATE,
++						VCO_REF_CLK_RATE);
++		if (ret)
++			return ret;
++	}
++
++	writel(0x49, base + DSIPHY_SYS_CTRL);
++	wmb();
++	udelay(5);
++	writel(0xc9, base + DSIPHY_SYS_CTRL);
++	wmb();
++	udelay(50);
++
++	ret = readl_poll_timeout_atomic(base + DSIPHY_STAT0, status,
++					(status & BIT(1)),
++					DSI_PLL_POLL_DELAY_US,
++					DSI_PLL_POLL_TIMEOUT_US);
++	if (ret) {
++		DRM_DEV_ERROR(&phy->pdev->dev,
++			      "12nm DSI PLL failed to lock, STAT0=%#x\n", status);
++		return -EINVAL;
++	}
++
++	phy->pll_on = true;
++	return 0;
++}
++
++static int dsi_pll_12nm_vco_enable(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	if (!phy->pll_on)
++		return -EINVAL;
++
++	val = readl(base + DSIPHY_SSC0);
++	val |= BIT(6); /* GP_CLK_EN */
++	writel(val, base + DSIPHY_SSC0);
++	wmb();
++
++	/* Downstream enables HS TX after link clocks come up. */
++	dsi_12nm_hstx_ctrl(phy, true);
++
++	return 0;
++}
++
++static void dsi_pll_12nm_vco_disable(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	dsi_12nm_hstx_ctrl(phy, false);
++
++	val = readl(base + DSIPHY_SSC0);
++	val &= ~BIT(6);
++	writel(val, base + DSIPHY_SSC0);
++	wmb();
++}
++
++static void dsi_pll_12nm_vco_unprepare(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	if (!phy->pll_on)
++		return;
++
++	val = readl(base + DSIPHY_PLL_CTRL);
++	val &= ~0x03;
++	writel(val, base + DSIPHY_PLL_CTRL);
++	ndelay(500);
++
++	val = readl(base + DSIPHY_PLL_POWERUP_CTRL);
++	val &= ~BIT(0);
++	val |= BIT(1);
++	writel(val, base + DSIPHY_PLL_POWERUP_CTRL);
++	ndelay(500);
++	wmb();
++
++	phy->pll_on = false;
++}
++
++static const struct clk_ops clk_ops_dsi_pll_12nm_vco = {
++	.determine_rate = dsi_pll_12nm_vco_determine_rate,
++	.set_rate = dsi_pll_12nm_vco_set_rate,
++	.recalc_rate = dsi_pll_12nm_vco_recalc_rate,
++	.prepare = dsi_pll_12nm_vco_prepare,
++	.unprepare = dsi_pll_12nm_vco_unprepare,
++	.enable = dsi_pll_12nm_vco_enable,
++	.disable = dsi_pll_12nm_vco_disable,
++};
++
++static int pll_12nm_register(struct dsi_pll_12nm *pll,
++			     struct clk_hw **provided_clocks)
++{
++	struct device *dev = &pll->phy->pdev->dev;
++	char vco_name[32], byte_name[32], pixel_name[32];
++	struct clk_init_data vco_init = {
++		.parent_data = &(const struct clk_parent_data) {
++			.fw_name = "ref",
++		},
++		.num_parents = 1,
++		.name = vco_name,
++		.flags = CLK_IGNORE_UNUSED,
++		.ops = &clk_ops_dsi_pll_12nm_vco,
++	};
++	struct clk_hw *hw;
++	int ret;
++
++	snprintf(vco_name, sizeof(vco_name), "dsi%dvco_clk", pll->phy->id);
++	pll->clk_hw.init = &vco_init;
++
++	ret = devm_clk_hw_register(dev, &pll->clk_hw);
++	if (ret)
++		return ret;
++
++	/* Hardware: VCO / 8 post-divider / 4 byte divider. */
++	snprintf(byte_name, sizeof(byte_name), "dsi%dpllbyte", pll->phy->id);
++	hw = devm_clk_hw_register_fixed_factor_parent_hw(dev, byte_name,
++			&pll->clk_hw, CLK_SET_RATE_PARENT, 1, 32);
++	if (IS_ERR(hw))
++		return PTR_ERR(hw);
++	provided_clocks[DSI_BYTE_PLL_CLK] = hw;
++
++	/* Hardware: VCO / 4 GP divider / 6 pixel divider. */
++	snprintf(pixel_name, sizeof(pixel_name), "dsi%dpll", pll->phy->id);
++	hw = devm_clk_hw_register_fixed_factor_parent_hw(dev, pixel_name,
++			&pll->clk_hw, CLK_SET_RATE_PARENT, 1, 24);
++	if (IS_ERR(hw))
++		return PTR_ERR(hw);
++	provided_clocks[DSI_PIXEL_PLL_CLK] = hw;
++
++	return 0;
++}
++
++static int dsi_pll_12nm_init(struct msm_dsi_phy *phy)
++{
++	struct dsi_pll_12nm *pll;
++	int ret;
++
++	/* Fixed clock and panel timing data below are only validated here. */
++	if (!of_machine_is_compatible("lenovo,tbx505x") || phy->id != 0)
++		return -ENODEV;
++
++	pll = devm_kzalloc(&phy->pdev->dev, sizeof(*pll), GFP_KERNEL);
++	if (!pll)
++		return -ENOMEM;
++
++	pll->phy = phy;
++
++	ret = pll_12nm_register(pll, phy->provided_clocks->hws);
++	if (ret) {
++		DRM_DEV_ERROR(&phy->pdev->dev,
++			      "failed to register 12nm DSI PLL: %d\n", ret);
++		return ret;
++	}
++
++	phy->vco_hw = &pll->clk_hw;
++	return 0;
++}
++
++static int dsi_12nm_phy_enable(struct msm_dsi_phy *phy,
++			       struct msm_dsi_phy_clk_request *clk_req)
++{
++	void __iomem *base = phy->base;
++
++	(void)clk_req;
++
++	/* Lenovo INX DT raw bytes: [1b 0b 0c 07 05 09 07 0b].
++	 * Qualcomm's 12nm driver copies them without shifting or scaling;
++	 * only the enable masks below are ORed in. Data HS0/TRAIL/REQ must
++	 * write 0x85/0x49/0x07 to offsets 0x1c8/0x1cc/0x1c0. The mistaken
++	 * 0x50/0x90/0x70 bytes caused active-video FIFO overflow on this board.
++	 * The generic PHY timing calculator has no 12nm data-array mechanism.
++	 */
++	writel(BIT(0), base + DSIPHY_CTRL0);
++
++	writel(0x1b | BIT(7), base + HSTX_CLKLANE_HS0STATE_TIM_CTRL);
++	writel(0x0b | BIT(6), base + HSTX_CLKLANE_TRALSTATE_TIM_CTRL);
++	writel(0x0c | BIT(6), base + HSTX_CLKLANE_CLKPOSTSTATE_TIM_CTRL);
++	writel(0x07, base + HSTX_CLKLANE_REQSTATE_TIM_CTRL);
++
++	writel(0x05 | BIT(7), base + HSTX_DATALANE_HS0STATE_TIM_CTRL);
++	writel(0x09 | BIT(6), base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL);
++	writel(0x07, base + HSTX_DATALANE_REQSTATE_TIM_CTRL);
++	writel(0x0b | BIT(6) | BIT(7),
++	       base + HSTX_DATALANE_EXITSTATE_TIM_CTRL);
++
++	writel(0x03, base + T_TA_GO_TIM_COUNT);
++	writel(0x01, base + T_TA_SURE_TIM_COUNT);
++	writel(0x85, base + REQ_DLY);
++
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE0);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE1);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE2);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE3);
++	writel(0x00, base + HSTX_DATAREV_CTRL_CLKLANE);
++	wmb();
++
++	return 0;
++}
++
++static void dsi_12nm_phy_disable(struct msm_dsi_phy *phy)
++{
++	writel(BIT(0) | BIT(3), phy->base + DSIPHY_SYS_CTRL);
++	wmb();
++}
++
++static const struct regulator_bulk_data dsi_phy_12nm_regulators[] = {
++	{ .supply = "vcca" },
++};
++
++const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs = {
++	.regulator_data = dsi_phy_12nm_regulators,
++	.num_regulators = ARRAY_SIZE(dsi_phy_12nm_regulators),
++	.ops = {
++		.enable = dsi_12nm_phy_enable,
++		.disable = dsi_12nm_phy_disable,
++		.pll_init = dsi_pll_12nm_init,
++	},
++	.min_pll_rate = VCO_MIN_RATE,
++	.max_pll_rate = VCO_MAX_RATE,
++	.io_start = { 0x01a94400, 0x01a96400 },
++	.num_dsi_phy = 2,
++	.has_phy_regulator = false,
++	.has_phy_lane = false,
++};
+-- 
+2.30.2
+

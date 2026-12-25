@@ -1,0 +1,11 @@
+# Probe-10 instrumentation side-effect audit
+
+STATIC_TRACE_ONLY_PASS. Exact delta SHA256 88f4df60fa099906f7f1d3373c55fb51017a557412ebb170d3f84716a1c8f188; 15 hunks, all TRACE_ONLY. Root agent read every hunk, not delegated. Regex checks are supporting controls, not a substitute for the manual review.
+
+Host production text outside the replaced FIFO observer/new compact observer remains identical. All previously accepted functional clock/PHY/DSI data/error/DT/panel/MDP/IRQ operations remain unchanged; exact functional-file comparisons passed. Accepted live ABI config identical. No diagnostic register write, reset, clear/mask, new delay/sleep/wait, allocation, packet/FB mutation, clock/refcount mutation, behavioral return/order/timeout change.
+
+Five minimum MMIO reads per eligible fine capture: INTF frame/line, DSI FIFO/lane-status, INTF end-line. Six additional timestamp brackets are observations only. Powered-host guard remains. Lane/status fields never labelled electrical HS-active. New first-control helper uses actual acquired h->tbx_phy->base and h->tbx_gcc, same audited offsets as accepted helper: PLL+0x3e0, pixel CMD+0x4d000, byte CMD+0x4d044. valid bits 1=status,2=PHY map,4=GCC map prevent absent-map zero values being called acquired state.
+
+Sampler replaces only diagnostic state: lines15..18 rather than14..19; legacy clean-control sweeps removed; first-fault expansion made compact; bounded fine samples continue after first overflow, exactly one compact expansion. No spinning loop/catch-up added. Fixed128 records, 32 fine ticks,400us fine window,4us fast-read budget,9us nominal wakeups unchanged. Actual hardware line progress gates eligibility; exceeding measured budget stops fine capture. Retained managed stop/powerdown joins, mutex/IRQ/driver order and immutable deferred emission remain. Natural coarse capture remains outside fine window.
+
+Timing perturbation cannot be eliminated. Fine cost is separate from compact expansion and whole callback/lock acquisition. Phase brackets, gaps, overruns, stop reason and any inability to sample requested boundaries must be reported. Full coarse snapshots must not be used as simultaneous fine state. First-control snapshot has its own frame/line/time bracket. No guarantee of observing sub-microsecond horizontal porches or the37ns bandwidth threshold.

@@ -1,0 +1,17 @@
+# Phased implementation and deployment gates
+
+The suggested order is adjusted because normal QG and SMB5 probes are not read-only. Every phase below is future work; this task has performed no hardware action.
+
+| Phase | Future implementation / validation | Hardware permission and gate |
+| --- | --- | --- |
+| A — isolated compile-only framework | New clean worktree; namespace voter/selector/typed peer link; adapt lifecycle APIs; build common and dependency objects, module and built-in linkage | No tablet copy/load/reboot. Pass declarations/type/sign/modpost checks; source/config/toolchain hashes recorded |
+| B — measurement contract | Implement ADC5 raw/30k support and supplier conversion; separately audited measurement facade if useful; validate ID/table/invalid-data behavior in host tests | First possible hardware package is framework-only with charger/QG consumers unbound. Existing IIO reads may be used; normal QG current getter writes hold bits and is excluded from a strict observer |
+| C — complete QG reporting design/compile | Port QG measurement/state/SDAM math and char ABI; identify functioning userspace SOC/counter consumer; detach/inhibit charger notifications | Normal QG activation is a later write-capable stage. No assertion of correct capacity until ongoing SOC/charge-counter inputs validated; no charging control |
+| D — complete SMB5 design/compile | Core registers, master battery callbacks, detection, JEITA/fault/thermal/IRQ paths and board adapters; persistent pre-enable inhibit | No stock smb5_init_hw calls on tablet. Verify every direct/indirect writer and all event/error paths; no passive-probe claim |
+| E — exact DT/profile integration, disabled | Separate topology and both profile patches; fwnode/IIO/NVMEM/IRQ/schema mapping; disabled consumers in build artifacts | Compile/schema/LUT/election validation only; do not enable via overlays or copy DT to tablet |
+| F — future controlled initialization | Only after independent review and all required gates: write-capable gauge/config probe while charger-enable inhibit is enforced from first control path | Requires future authorization. Prove hardware charger inhibit and state transition ordering; never simply load stock modules with nominal disabled flags |
+| G — future controlled charger enable / reporting | Exact4.4V/2A/2A, correct profiles/temperature, validated faults, thermal policy and bounded fallback; supply validation over insertion/removal/temp states | NO_CHARGER_ENABLE until all safety gates pass; release only dedicated validated inhibit, never other fault/thermal votes |
+
+Safest first future hardware deployment: **framework-only, with SMB5/QG DT consumers absent or disabled and no PMIC-control module bound**. It validates packaging/linkage without running unsafe production probe paths. A useful measurement stage follows only with a separately audited observer contract; this task neither creates nor deploys one. Fully functioning battery reporting is later than raw voltage observation, and compile success alone cannot promote a stage.
+
+No current permanent source/display module change is required for this design. The design does not promise a quick QG-only charging-free probe: current hold/release, SDAM/SOC writes and qg_notify_charger explicitly require intervention/ordering review. Hardware baselines, recovery and measurements belong to a future authorized deployment task.

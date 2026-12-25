@@ -1,0 +1,5 @@
+/work/tbx505x/src/msm89x7-linux	57ea9b913b941efb86215f9997e13c8ad7172986	tbx505x-display	NONE
+/work/tbx505x/worktrees/battery	57ea9b913b941efb86215f9997e13c8ad7172986	tbx505x-battery	NONE
+/work/tbx505x/worktrees/display-clang22-src	57ea9b913b941efb86215f9997e13c8ad7172986		NONE
+/work/tbx505x/worktrees/display-cold	57ea9b913b941efb86215f9997e13c8ad7172986	tbx505x-display-cold	NONE
+/work/tbx505x/worktrees/venus-dt	57ea9b913b941efb86215f9997e13c8ad7172986	tbx505x-venus-dt	NONE

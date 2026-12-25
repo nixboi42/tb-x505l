@@ -1,0 +1,20 @@
+worktree /work/tbx505x/src/msm89x7-linux
+HEAD 57ea9b913b941efb86215f9997e13c8ad7172986
+branch refs/heads/tbx505x-display
+
+worktree /work/tbx505x/worktrees/battery
+HEAD 57ea9b913b941efb86215f9997e13c8ad7172986
+branch refs/heads/tbx505x-battery
+
+worktree /work/tbx505x/worktrees/display-clang22-src
+HEAD 57ea9b913b941efb86215f9997e13c8ad7172986
+detached
+
+worktree /work/tbx505x/worktrees/display-cold
+HEAD 57ea9b913b941efb86215f9997e13c8ad7172986
+branch refs/heads/tbx505x-display-cold
+
+worktree /work/tbx505x/worktrees/venus-dt
+HEAD 57ea9b913b941efb86215f9997e13c8ad7172986
+branch refs/heads/tbx505x-venus-dt
+

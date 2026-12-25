@@ -1,0 +1,12 @@
+# Conflicts and misleading labels
+
+1. **Failed Image under `known-good`:** `/work/tbx505x/artifacts/known-good/clang22-critical/symbols/Image` hashes to the same `c62ef2a9...` as `instrumented-clock-probe-01/Image`. The handoff associates this hash with failed boot. Classification is FAILED / DO_NOT_DEPLOY regardless of directory name.
+2. **DCS command ordinal:** current panel source sends `ff 98 81 03` then `01 00`; handoff says second fails. Historical `PANEL_TIMEOUT_ANALYSIS.md` calls the `type=0x15,data0=0x1,len=4` timeout the first command and maps it to `ff...`. Raw packet log is absent here. This is a substantive source/analysis conflict.
+3. **Clock root-cause certainty:** older analysis labels `CLOCK_TREE_FAILURE` high-confidence primary; later handoff says `INSUFFICIENT_EVIDENCE`. The warning chronology is documented, but causal proof requires registers/IRQ. Neither verdict is silently adopted as verified.
+4. **`known-good` module families differ:** `known-good/clang22-critical/modules/msm.ko` is BTF-bearing SHA `4b732e6a...`, whereas reviewed no-BTF `msm.ko` is SHA `af8baf...`. Older native-handoff modules also have different hashes. Same basename and directory label do not mean interchangeability.
+5. **Build families differ:** GCC cold bundle used `7.1.3-msm89x7+`; Clang 22 reference modules report `7.1.3-msm89x7`. Do not mix them.
+6. **Venus IOMMU descriptions differ:** inherited upstream `apps_iommu` one-cell `0x16`/SPI 113 is not shown equivalent to stock QSMMU v500 stream groups. The minimal worktree only enlarges/enables memory; it does not reconcile mapping.
+7. **Historical paths are stale:** manifests and analyses name `/home/parallels/msm89x7-display-*` and bundle paths no longer authoritative after migration. `state-snapshot/stale-path-references.txt` lists selected text files containing old paths. Archive `.git` pointers actually fail at those locations.
+8. **TB-X505L vs TB-X505X:** stock package/images use TB-X505L labels; live lk2nd log and current DTS use TB-X505X compatible. Their exact mapping must be proven, not assumed.
+9. **Handoff recovery image absent:** expected `userdata-original.img` and SHA are supplied in prompt but no file exists under current VM recovery artifacts. The old archive may hold it elsewhere; no Mac-side search was performed.
+10. **Chroot versus live tablet:** PMOS VM chroot state is current local evidence, while fresh tablet baseline is HANDOFF_FACT. The chroot DTB is not the reviewed display DTB and cannot prove tablet bytes.

@@ -1,0 +1,2 @@
+origin	https://github.com/msm89x7-mainline/linux.git (fetch)
+origin	https://github.com/msm89x7-mainline/linux.git (push)

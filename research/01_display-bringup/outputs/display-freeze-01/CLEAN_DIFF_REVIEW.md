@@ -1,0 +1,9 @@
+# Static clean review: PASS
+
+Nine production paths,751 insertions and18 deletions relative to base. Most additions are the previously absent655-line PHY driver. All diagnostic-only tracked files restored exactly to base; no untracked probe headers introduced into the clean worktree. No TBX505X_TRACE, probe-number names, temporary hrtimer/buffer, kprobe observer, framebuffer sampling or test-only parameter remains in any changed production path. Base kernel's normal debugfs, standard tracepoints and config options are not diagnostic scaffolding introduced by this project and remain unchanged.
+
+git diff --check passes, worktree clean after six commits, exact patch replay tree verified. Panel/DTS/UBWC source byte-identical to known-good. Entire PHY register-write/barrier/delay/poll sequence byte-token-equal to known-good; only diagnostic calls removed, explanation improved and non-target-board init guard added. PHY ID is assigned before PLL init (generic PHY lines640/700), so target host0 acceptance is equivalent. No rates/divisors/PLL/SSC/lane values altered.
+
+Host diff reviewed in full: retained PM/rate/enable error paths and accepted unwind. OPP helper is renamed, true branch becomes the equivalent no-drop path; all four branch disable operations remain ordered identically. Active TB-X505X host0 condition unchanged. Public disable always false, normal power_off uses it, runtime puts unchanged. Command DMA data/trigger/completion timeout, IRQ acknowledgment/masking, video input ordering and framebuffer rendering are base-exact outside the retained functions. Generic PHY bulk supply acquisition/enable/failure-unwind/disable remains base-exact.
+
+No timeout fix or new debug output. Known residual limitations are recorded separately; not silently fixed during cleanup. Static receipts and original full diff available in clean-source and known-good. Hardware equivalence still requires the subsequent clean validation.

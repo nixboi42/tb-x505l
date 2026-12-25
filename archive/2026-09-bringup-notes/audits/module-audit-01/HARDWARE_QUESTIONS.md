@@ -1,0 +1,13 @@
+# Minimal tablet-only questions
+
+No tablet was accessed in this audit. Each capture should use one monotonic timestamp base and identify packet ordinal. These are the smallest high-information observations needed to distinguish current hypotheses.
+
+| Question | Exact capture and when | Interpretation |
+|---|---|---|
+| Which packet actually stalls? | Instrument panel command loop or `dsi_cmds2buf_tx()` to log ordinal, type, first bytes, DMA descriptor length and return for packets 1–3, immediately before/after transfer. Capture raw dmesg, not a paraphrase. | If packet 1 fails, the handoff's second-packet account is wrong; if packet 2 fails after packet 1 completes, focus on re-arm/clock/type transition. |
+| Was DMA completion raised but not delivered? | Before each trigger and at 200 ms timeout: DSI `INTR_CTRL` (0x10c + controller's selected IO offset), `DMA_BASE` 0x44, `DMA_LEN` 0x48, `TRIG_DMA` 0x8c, `STATUS0`, `FIFO_STATUS`, `ACK_ERR_STATUS`, `CLK_STATUS`; log IRQ handler entry and bit0/bit1, plus `/proc/interrupts` delta. Instrument `dsi_host.c:1439-1470,1681-1707,2357-2370`. | Bit0 set without IRQ handler suggests mask/route/clear failure; no bit0 with busy/error suggests engine, clock or PHY; bit0 and handler without completion suggests software race. |
+| Did a clock operation fail between packets? | In `msm_dsi_host_xfer_prepare()` log each PM/rate/enable return and clock rates. Around `clk-rcg2.c:114-137`, read GCC PCLK0 CMD_RCGR at GCC base+0x4d000 and CFG at +4, before and after update; capture pixel/byte/escape enable state and DSI CLK_STATUS per packet. | `-EBUSY` and stuck CMD_UPDATE before failed DMA supports clock causality; clean returns/clock state reduce it. A CCF-reported 71.4 MHz alone does not settle hardware commit. |
+| Is the 12 nm analog rail controlled and link locked? | Before module load, after PHY enable, after packet 1 and timeout: PM8953 L3 regulator enabled/voltage/consumer summary; PHY STAT0 lock bit1, PLL_CTRL, VCO_CTRL, HS_FREQ, SYS_CTRL, lane stop/ULPS. | L3 off/undervoltage or lost lock supports PHY supply/programming; stable rail+lock weakens it but does not validate lane timing. |
+| Which DSI register generation is this? | Read DSI_VERSION at 0x1f0/shifted form and 6G_HW_VERSION at 0x0 during host probe, record selected `cfg_hnd` major/minor/ops and `io_offset`. | Confirms whether the 6G register table and IRQ/DMA offsets applied; unexpected revision reopens generation mismatch. |
+
+Capture these around **one** cold-boot native probe. A raw register trace taken only after DRM cleanup is insufficient because cleanup can clear status and gate clocks. The panel packet bytes are already stock-matched 209/209; only retransmit/response timing needs hardware confirmation.

@@ -1,0 +1,33 @@
+2026-09-27T08:59:34Z
+WORKTREE /work/tbx505x/worktrees/display-clang22-src
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/gpu/drm/msm/Kconfig
+ M drivers/gpu/drm/msm/Makefile
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+ M drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+ M drivers/soc/qcom/ubwc_config.c
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+WORKTREE /work/tbx505x/worktrees/display-cold
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/clk/qcom/clk-rcg.h
+ M drivers/clk/qcom/clk-rcg2.c
+ M drivers/gpu/drm/msm/Kconfig
+ M drivers/gpu/drm/msm/Makefile
+ M drivers/gpu/drm/msm/dsi/dsi_host.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+ M drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+ M drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+ M drivers/soc/qcom/ubwc_config.c
+?? drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+WORKTREE /work/tbx505x/worktrees/battery
+ M arch/arm64/boot/dts/qcom/pmi632.dtsi
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+ M drivers/power/supply/Kconfig
+ M drivers/power/supply/Makefile
+?? Documentation/devicetree/bindings/power/supply/qcom,pmi632-qg-monitor.yaml
+?? Documentation/devicetree/bindings/power/supply/qcom,pmi632-smb5-monitor.yaml
+?? drivers/power/supply/pmi632-qg-monitor.c
+?? drivers/power/supply/pmi632-smb5-monitor.c
+WORKTREE /work/tbx505x/worktrees/venus-dt
+ M arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts

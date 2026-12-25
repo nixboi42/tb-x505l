@@ -1,0 +1,1619 @@
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index c1078891b..8e8c60b39 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -82,8 +82,8 @@
+ 	};
+ 
+ 	reserved-memory {
+-		framebuffer_mem: framebuffer@90001000 {
+-			reg = <0x0 0x90001000 0x0 (1280 * 800 * 3)>;
++		splash_mem: splash@90000000 {
++			reg = <0x0 0x90000000 0x0 0x01400000>;
+ 			no-map;
+ 		};
+ 
+@@ -488,11 +488,6 @@
+ 	status = "okay";
+ };
+ 
+-/* Experimental: instantiate MSM DRM master */
+-&mdss {
+-	status = "okay";
+-};
+-
+ &mdss {
+ 	status = "okay";
+ };
+@@ -506,6 +501,7 @@
+ 	panel@0 {
+ 		compatible = "inx,ili9881c-800p";
+ 		reg = <0>;
++		rotation = <180>;
+ 
+ 		reset-gpios = <&tlmm 60 GPIO_ACTIVE_LOW>;
+ 
+diff --git a/drivers/gpu/drm/msm/Kconfig b/drivers/gpu/drm/msm/Kconfig
+index 250246f81..1ed86aa7c 100644
+--- a/drivers/gpu/drm/msm/Kconfig
++++ b/drivers/gpu/drm/msm/Kconfig
+@@ -138,6 +138,13 @@ config DRM_MSM_DSI
+ 	  Choose this option if you have a need for MIPI DSI connector
+ 	  support.
+ 
++config DRM_MSM_DSI_12NM_PHY
++	bool "Enable DSI 12nm PHY driver in MSM DRM"
++	depends on DRM_MSM_DSI
++	default y
++	help
++	  Choose this option if the 12nm DSI PHY is used on the platform.
++
+ config DRM_MSM_DSI_28NM_PHY
+ 	bool "Enable DSI 28nm PHY driver in MSM DRM"
+ 	depends on DRM_MSM_DSI
+diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
+index ba45e99be..4f1ff5256 100644
+--- a/drivers/gpu/drm/msm/Makefile
++++ b/drivers/gpu/drm/msm/Makefile
+@@ -155,6 +155,7 @@ msm-display-$(CONFIG_DRM_MSM_DSI) += dsi/dsi.o \
+ 			dsi/dsi_manager.o \
+ 			dsi/phy/dsi_phy.o
+ 
++msm-display-$(CONFIG_DRM_MSM_DSI_12NM_PHY) += dsi/phy/dsi_phy_12nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_PHY) += dsi/phy/dsi_phy_28nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_20NM_PHY) += dsi/phy/dsi_phy_20nm.o
+ msm-display-$(CONFIG_DRM_MSM_DSI_28NM_8960_PHY) += dsi/phy/dsi_phy_28nm_8960.o
+diff --git a/drivers/gpu/drm/msm/dsi/dsi_host.c b/drivers/gpu/drm/msm/dsi/dsi_host.c
+index 117240694..addc5a9c9 100644
+--- a/drivers/gpu/drm/msm/dsi/dsi_host.c
++++ b/drivers/gpu/drm/msm/dsi/dsi_host.c
+@@ -4,10 +4,12 @@
+  */
+ 
+ #include <linux/clk.h>
++#include <linux/clk-provider.h>
+ #include <linux/delay.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/err.h>
+ #include <linux/interrupt.h>
++#include <linux/ktime.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/of.h>
+ #include <linux/of_graph.h>
+@@ -180,6 +182,7 @@ struct msm_dsi_host {
+ 	bool cphy_mode;
+ 
+ 	u32 dma_cmd_ctrl_restore;
++	u32 tbx07_clear_ops; /* Count original error-clear writes, never clear here. */
+ 
+ 	bool registered;
+ 	bool power_on;
+@@ -197,6 +200,9 @@ static inline void dsi_write(struct msm_dsi_host *msm_host, u32 reg, u32 data)
+ 	writel(data, msm_host->ctrl_base + reg);
+ }
+ 
++
++
++
+ static const struct msm_dsi_cfg_handler *
+ dsi_get_config(struct msm_dsi_host *msm_host)
+ {
+@@ -546,16 +552,27 @@ error:
+ 	return ret;
+ }
+ 
+-void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++static void tbx05_link_clk_disable_6g(struct msm_dsi_host *msm_host,
++				    bool retain_opp)
+ {
+-	/* Drop the performance state vote */
+-	dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++	int tbx_drop_ret;
++
++	/* Probe-05 retains only the powered host's inter-transfer OPP vote. */
++	if (retain_opp) {
++	} else {
++		tbx_drop_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++	}
+ 	clk_disable_unprepare(msm_host->esc_clk);
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+ 	clk_disable_unprepare(msm_host->byte_intf_clk);
+ 	clk_disable_unprepare(msm_host->byte_clk);
+ }
+ 
++void dsi_link_clk_disable_6g(struct msm_dsi_host *msm_host)
++{
++	tbx05_link_clk_disable_6g(msm_host, false);
++}
++
+ void dsi_link_clk_disable_v2(struct msm_dsi_host *msm_host)
+ {
+ 	clk_disable_unprepare(msm_host->pixel_clk);
+@@ -1365,6 +1382,7 @@ static int dsi_cmd_dma_add(struct msm_dsi_host *msm_host,
+ 	if (packet.size < len)
+ 		memset(data + packet.size, 0xff, len - packet.size);
+ 
++
+ 	if (cfg_hnd->ops->tx_buf_put)
+ 		cfg_hnd->ops->tx_buf_put(msm_host);
+ 
+@@ -1459,10 +1477,11 @@ static int dsi_cmd_dma_tx(struct msm_dsi_host *msm_host, int len)
+ 		ret = wait_for_completion_timeout(&msm_host->dma_comp,
+ 					msecs_to_jiffies(200));
+ 		DBG("ret=%d", ret);
+-		if (ret == 0)
++		if (ret == 0) {
+ 			ret = -ETIMEDOUT;
+-		else
++		} else {
+ 			ret = len;
++		}
+ 	} else {
+ 		ret = len;
+ 	}
+@@ -1703,6 +1722,7 @@ static irqreturn_t dsi_host_irq(int irq, void *ptr)
+ 	if (isr & DSI_IRQ_CMD_DMA_DONE)
+ 		complete(&msm_host->dma_comp);
+ 
++
+ 	return IRQ_HANDLED;
+ }
+ 
+@@ -2160,6 +2180,8 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
++	int ret;
++
+ 
+ 	/* TODO: make sure dsi_cmd_mdp is idle.
+ 	 * Since DSI6G v1.2.0, we can set DSI_TRIG_CTRL.BLOCK_DMA_WITHIN_FRAME
+@@ -2171,9 +2193,23 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	 * mdss interrupt is generated in mdp core clock domain
+ 	 * mdp clock need to be enabled to receive dsi interrupt
+ 	 */
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
+-	cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	cfg_hnd->ops->link_clk_enable(msm_host);
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		return ret;
++	}
++
++	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
++	if (ret) {
++		pr_err("%s: link clock rate failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
++
++	ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	if (ret) {
++		pr_err("%s: link clock enable failed, %d\n", __func__, ret);
++		goto fail_runtime_put;
++	}
+ 
+ 	/* TODO: vote for bus bandwidth */
+ 
+@@ -2188,6 +2224,10 @@ int msm_dsi_host_xfer_prepare(struct mipi_dsi_host *host,
+ 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_DMA_DONE, 1);
+ 
+ 	return 0;
++
++fail_runtime_put:
++	pm_runtime_put(&msm_host->pdev->dev);
++	return ret;
+ }
+ 
+ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+@@ -2204,7 +2244,12 @@ void msm_dsi_host_xfer_restore(struct mipi_dsi_host *host,
+ 
+ 	/* TODO: unvote for bus bandwidth */
+ 
+-	cfg_hnd->ops->link_clk_disable(msm_host);
++	if (msm_host->power_on && msm_host->id == 0 &&
++	    of_machine_is_compatible("lenovo,tbx505x") &&
++	    cfg_hnd->ops->link_clk_disable == dsi_link_clk_disable_6g)
++		tbx05_link_clk_disable_6g(msm_host, true);
++	else
++		cfg_hnd->ops->link_clk_disable(msm_host);
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ }
+ 
+@@ -2484,7 +2529,7 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ {
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+-	int ret = 0;
++	int ret = 0, cleanup_ret;
+ 
+ 	mutex_lock(&msm_host->dev_mutex);
+ 	if (msm_host->power_on) {
+@@ -2503,17 +2548,23 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 	if (ret) {
+ 		pr_err("%s:Failed to enable vregs.ret=%d\n",
+ 			__func__, ret);
+-		goto unlock_ret;
++		goto fail_disable_sfpb;
++	}
++
++	ret = pm_runtime_resume_and_get(&msm_host->pdev->dev);
++	if (ret < 0) {
++		pr_err("%s: runtime resume failed, %d\n", __func__, ret);
++		goto fail_disable_reg;
+ 	}
+ 
+-	pm_runtime_get_sync(&msm_host->pdev->dev);
+ 	ret = cfg_hnd->ops->link_clk_set_rate(msm_host);
+-	if (!ret)
++	if (!ret) {
+ 		ret = cfg_hnd->ops->link_clk_enable(msm_host);
++	}
+ 	if (ret) {
+ 		pr_err("%s: failed to enable link clocks. ret=%d\n",
+ 		       __func__, ret);
+-		goto fail_disable_reg;
++		goto fail_opp_vote;
+ 	}
+ 
+ 	ret = pinctrl_pm_select_default_state(&msm_host->pdev->dev);
+@@ -2534,10 +2585,21 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
+ 
+ fail_disable_clk:
+ 	cfg_hnd->ops->link_clk_disable(msm_host);
++	goto fail_runtime_put;
++fail_opp_vote:
++	if (cfg_hnd->major == MSM_DSI_VER_MAJOR_6G) {
++		cleanup_ret = dev_pm_opp_set_rate(&msm_host->pdev->dev, 0);
++		if (cleanup_ret)
++			pr_warn("%s: failed to drop OPP vote, %d\n",
++				__func__, cleanup_ret);
++	}
++fail_runtime_put:
+ 	pm_runtime_put(&msm_host->pdev->dev);
+ fail_disable_reg:
+ 	regulator_bulk_disable(msm_host->cfg_hnd->cfg->num_regulators,
+ 			       msm_host->supplies);
++fail_disable_sfpb:
++	msm_dsi_sfpb_config(msm_host, false);
+ unlock_ret:
+ 	mutex_unlock(&msm_host->dev_mutex);
+ 	return ret;
+@@ -2548,6 +2610,7 @@ int msm_dsi_host_power_off(struct mipi_dsi_host *host)
+ 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+ 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
+ 
++	/* Stop only the diagnostic reader before original power/clock changes. */
+ 	mutex_lock(&msm_host->dev_mutex);
+ 	if (!msm_host->power_on) {
+ 		DBG("dsi host already off");
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+index c59375aaa..4924bf77f 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.c
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <linux/clk-provider.h>
++#include <linux/of.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_clock.h>
+ #include <linux/pm_runtime.h>
+@@ -514,6 +515,10 @@ int msm_dsi_cphy_timing_calc_v4(struct msm_dsi_dphy_timing *timing,
+ }
+ 
+ static const struct of_device_id dsi_phy_dt_match[] = {
++#ifdef CONFIG_DRM_MSM_DSI_12NM_PHY
++	{ .compatible = "qcom,dsi-phy-12nm",
++	  .data = &dsi_phy_12nm_cfgs },
++#endif
+ #ifdef CONFIG_DRM_MSM_DSI_28NM_PHY
+ 	{ .compatible = "qcom,dsi-phy-28nm-hpm",
+ 	  .data = &dsi_phy_28nm_hpm_cfgs },
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+index c01784ca3..39aaee181 100644
+--- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
+@@ -46,6 +46,7 @@ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8226_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8937_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_28nm_8960_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_20nm_cfgs;
++extern const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_6150_cfgs;
+ extern const struct msm_dsi_phy_cfg dsi_phy_14nm_660_cfgs;
+@@ -123,6 +124,7 @@ struct msm_dsi_phy {
+ 	bool state_saved;
+ };
+ 
++
+ /*
+  * PHY internal functions
+  */
+diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+new file mode 100644
+index 000000000..dc4428c7a
+--- /dev/null
++++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_12nm.c
+@@ -0,0 +1,646 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Qualcomm 12nm DSI PHY/PLL bring-up support for SDM429/SDM439.
++ *
++ * This is intentionally device-specific for the Lenovo TB-X505X family:
++ * 4 DSI lanes, RGB888.  The clock topology is fixed to the combination used
++ * by this panel: VCO / 8 / 4 for byte clock and VCO / 4 / 6 for pixel clock.
++ *
++ * PHY and PLL programming is based on Qualcomm's downstream 12nm DSI code.
++ */
++
++#include <linux/clk-provider.h>
++#include <linux/delay.h>
++#include <linux/iopoll.h>
++#include <linux/math64.h>
++
++#include "dsi_phy.h"
++
++#define VCO_REF_CLK_RATE                        19200000UL
++#define VCO_MIN_RATE                            1000000000UL
++#define VCO_MAX_RATE                            2000000000UL
++
++#define DSI_PLL_POLL_DELAY_US                    15
++#define DSI_PLL_POLL_TIMEOUT_US                  1000
++
++/* Shared 12nm PHY/PLL register window. */
++#define T_TA_GO_TIM_COUNT                        0x014
++#define T_TA_SURE_TIM_COUNT                      0x018
++
++#define DSIPHY_PLL_POWERUP_CTRL                  0x034
++#define DSIPHY_PLL_PROP_CHRG_PUMP_CTRL           0x038
++#define DSIPHY_PLL_INTEG_CHRG_PUMP_CTRL          0x03c
++#define DSIPHY_PLL_ANA_TST_LOCK_ST_OVR_CTRL      0x044
++#define DSIPHY_PLL_VCO_CTRL                      0x048
++#define DSIPHY_PLL_GMP_CTRL_DIG_TST              0x04c
++#define DSIPHY_PLL_PHA_ERR_CTRL_0                0x050
++#define DSIPHY_PLL_LOCK_FILTER                   0x054
++#define DSIPHY_PLL_UNLOCK_FILTER                 0x058
++#define DSIPHY_PLL_INPUT_DIV_PLL_OVR             0x05c
++#define DSIPHY_PLL_LOOP_DIV_RATIO_0              0x060
++#define DSIPHY_PLL_INPUT_LOOP_DIV_RAT_CTRL       0x064
++#define DSIPHY_PLL_PRO_DLY_RELOCK                0x06c
++#define DSIPHY_PLL_CHAR_PUMP_BIAS_CTRL           0x070
++#define DSIPHY_PLL_LOCK_DET_MODE_SEL             0x074
++#define DSIPHY_PLL_ANA_PROG_CTRL                 0x07c
++
++#define DSIPHY_HS_FREQ_RAN_SEL                   0x110
++#define DSIPHY_SLEWRATE_FSM_OVR_CTRL             0x280
++#define DSIPHY_SLEWRATE_DDL_LOOP_CTRL            0x28c
++#define DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_0       0x290
++#define DSIPHY_PLL_PHA_ERR_CTRL_1                0x2e4
++#define DSIPHY_PLL_LOOP_DIV_RATIO_1              0x2e8
++#define DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_1       0x328
++
++#define DSIPHY_SSC10                             0x360
++#define DSIPHY_SSC11                             0x364
++#define DSIPHY_SSC12                             0x368
++#define DSIPHY_SSC13                             0x36c
++#define DSIPHY_SSC14                             0x370
++#define DSIPHY_SSC15                             0x374
++#define DSIPHY_SSC0                              0x394
++#define DSIPHY_SSC1                              0x398
++#define DSIPHY_SSC2                              0x39c
++#define DSIPHY_SSC3                              0x3a0
++#define DSIPHY_SSC4                              0x3a4
++#define DSIPHY_SSC5                              0x3a8
++#define DSIPHY_SSC6                              0x3ac
++#define DSIPHY_SSC7                              0x3b0
++#define DSIPHY_SSC8                              0x3b4
++#define DSIPHY_SSC9                              0x3b8
++#define DSIPHY_STAT0                             0x3e0
++#define DSIPHY_CTRL0                             0x3e8
++#define DSIPHY_SYS_CTRL                          0x3f0
++#define DSIPHY_PLL_CTRL                          0x3f8
++#define REQ_DLY                                  0x3fc
++
++#define HSTX_DRIV_INDATA_CTRL_CLKLANE            0x0c0
++#define HSTX_DATAREV_CTRL_CLKLANE                0x0d4
++#define HSTX_DRIV_INDATA_CTRL_LANE0              0x100
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE0       0x114
++#define HSTX_DRIV_INDATA_CTRL_LANE1              0x140
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE1       0x154
++#define HSTX_CLKLANE_REQSTATE_TIM_CTRL           0x180
++#define HSTX_CLKLANE_HS0STATE_TIM_CTRL           0x188
++#define HSTX_CLKLANE_TRALSTATE_TIM_CTRL          0x18c
++#define HSTX_CLKLANE_CLKPOSTSTATE_TIM_CTRL       0x194
++#define HSTX_DATALANE_REQSTATE_TIM_CTRL          0x1c0
++#define HSTX_DATALANE_HS0STATE_TIM_CTRL          0x1c8
++#define HSTX_DATALANE_TRAILSTATE_TIM_CTRL        0x1cc
++#define HSTX_DATALANE_EXITSTATE_TIM_CTRL         0x1d0
++#define HSTX_DRIV_INDATA_CTRL_LANE2              0x200
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE2       0x214
++#define HSTX_DRIV_INDATA_CTRL_LANE3              0x240
++#define HSTX_READY_DLY_DATA_REV_CTRL_LANE3       0x254
++
++struct dsi_pll_12nm_ssc {
++	u32 peak;
++	u32 step;
++	u32 mint;
++	u32 frac_den;
++	u32 frac_quot;
++	u32 frac_rem;
++};
++
++struct dsi_pll_12nm {
++	struct clk_hw clk_hw;
++	struct msm_dsi_phy *phy;
++	unsigned long vco_rate;
++};
++
++#define to_pll_12nm(_hw) container_of(_hw, struct dsi_pll_12nm, clk_hw)
++
++static unsigned long dsi_12nm_vco_quantize_rate(unsigned long rate,
++						 u32 *m_div)
++{
++	u64 min_m_div, max_m_div, divider;
++
++	min_m_div = DIV_ROUND_UP_ULL((u64)VCO_MIN_RATE * 4,
++					     VCO_REF_CLK_RATE);
++	max_m_div = div_u64((u64)VCO_MAX_RATE * 4,
++					   VCO_REF_CLK_RATE);
++	divider = DIV_ROUND_CLOSEST_ULL((u64)rate * 4,
++					       VCO_REF_CLK_RATE);
++	divider = clamp_t(u64, divider, min_m_div, max_m_div);
++
++	if (m_div)
++		*m_div = (u32)divider;
++
++	return div_u64((u64)VCO_REF_CLK_RATE * divider, 4);
++}
++
++static void dsi_12nm_hstx_ctrl(struct msm_dsi_phy *phy, bool enable)
++{
++	u32 val = enable ? BIT(2) | BIT(3) : 0;
++	void __iomem *base = phy->base;
++
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_CLKLANE);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE0);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE1);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE2);
++	writel(val, base + HSTX_DRIV_INDATA_CTRL_LANE3);
++	wmb();
++}
++
++static u32 dsi_12nm_hsfreqrange(unsigned long target_freq)
++{
++	/* Qualcomm table is indexed by lane bit clock, target_freq * 2. */
++	static const struct {
++		u16 upper_mhz;
++		u8 code;
++	} ranges[] = {
++		{   90, 0x00 }, {  100, 0x10 }, {  110, 0x20 },
++		{  120, 0x30 }, {  130, 0x01 }, {  140, 0x11 },
++		{  150, 0x21 }, {  160, 0x31 }, {  170, 0x02 },
++		{  180, 0x12 }, {  190, 0x22 }, {  205, 0x32 },
++		{  220, 0x03 }, {  235, 0x13 }, {  250, 0x23 },
++		{  275, 0x33 }, {  300, 0x04 }, {  325, 0x14 },
++		{  350, 0x25 }, {  400, 0x35 }, {  450, 0x05 },
++		{  500, 0x16 }, {  550, 0x26 }, {  600, 0x37 },
++		{  650, 0x07 }, {  700, 0x18 }, {  750, 0x28 },
++		{  800, 0x39 }, {  850, 0x09 }, {  900, 0x19 },
++		{  950, 0x29 }, { 1000, 0x3a }, { 1050, 0x0a },
++		{ 1100, 0x1a }, { 1150, 0x2a }, { 1200, 0x3b },
++		{ 1250, 0x0b }, { 1300, 0x1b }, { 1350, 0x2b },
++		{ 1400, 0x3c }, { 1450, 0x0c }, { 1500, 0x1c },
++		{ 1550, 0x2c }, { 1600, 0x3d }, { 1650, 0x0d },
++		{ 1700, 0x1d }, { 1750, 0x2e }, { 1800, 0x3e },
++		{ 1850, 0x0e }, { 1900, 0x1e }, { 1950, 0x2f },
++		{ 2000, 0x3f }, { 2050, 0x0f }, { 2100, 0x40 },
++		{ 2150, 0x41 }, { 2200, 0x42 }, { 2250, 0x43 },
++		{ 2300, 0x44 }, { 2350, 0x45 }, { 2400, 0x46 },
++		{ 2450, 0x47 }, { 2500, 0x48 },
++	};
++	u64 bitclk_mhz = div_u64((u64)target_freq * 2, 1000000);
++	unsigned int i;
++
++	if (bitclk_mhz < 80)
++		return 0x49;
++
++	for (i = 0; i < ARRAY_SIZE(ranges); i++)
++		if (bitclk_mhz < ranges[i].upper_mhz)
++			return ranges[i].code;
++
++	return 0x49;
++}
++
++static u32 dsi_12nm_vco_range_bits(unsigned long target_freq)
++{
++	u64 mhz = div_u64(target_freq, 1000000);
++
++	if (mhz <= 1250 && mhz >= 1092)
++		return 2;
++	if (mhz < 1092 && mhz >= 950)
++		return 3;
++	if (mhz < 950 && mhz >= 712)
++		return 1;
++	if (mhz < 712 && mhz >= 546)
++		return 2;
++	if (mhz < 546 && mhz >= 475)
++		return 3;
++	if (mhz < 475 && mhz >= 356)
++		return 1;
++	if (mhz < 356 && mhz >= 273)
++		return 2;
++	if (mhz < 273 && mhz >= 237)
++		return 3;
++	if (mhz < 237 && mhz >= 178)
++		return 1;
++	if (mhz < 178 && mhz >= 136)
++		return 2;
++	if (mhz < 136 && mhz >= 118)
++		return 3;
++	if (mhz < 118 && mhz >= 89)
++		return 1;
++	if (mhz < 89 && mhz >= 68)
++		return 2;
++	if (mhz < 68 && mhz >= 57)
++		return 3;
++	if (mhz < 57 && mhz >= 44)
++		return 1;
++
++	return 2;
++}
++
++static u32 dsi_12nm_gcd(u32 a, u32 b)
++{
++	while (b) {
++		u32 t = a % b;
++		a = b;
++		b = t;
++	}
++	return a;
++}
++
++static u64 dsi_12nm_multi_int_x100(unsigned long rate, u32 *rem)
++{
++	u32 remainder;
++	u64 integer;
++
++	integer = div_u64_rem(rate, VCO_REF_CLK_RATE, &remainder);
++	integer *= 100;
++
++	if (remainder < VCO_REF_CLK_RATE / 4) {
++		*rem = remainder;
++		return integer;
++	}
++	if (remainder < VCO_REF_CLK_RATE / 2) {
++		*rem = remainder - VCO_REF_CLK_RATE / 4;
++		return integer + 25;
++	}
++	if (remainder < (3 * VCO_REF_CLK_RATE) / 4) {
++		*rem = remainder - VCO_REF_CLK_RATE / 2;
++		return integer + 50;
++	}
++
++	*rem = remainder - (3 * VCO_REF_CLK_RATE) / 4;
++	return integer + 75;
++}
++
++static void dsi_12nm_calc_ssc(unsigned long rate, struct dsi_pll_12nm_ssc *ssc)
++{
++	const u64 p2_17 = 131072;
++	const u64 p2_10 = 1024;
++	const u32 ssc_ppm = 5000;
++	const u32 ssc_freq = 31500;
++	u64 multi_x100, temp;
++	u32 rem1, rem2;
++	u32 gcd;
++
++	multi_x100 = dsi_12nm_multi_int_x100(rate, &rem1);
++
++	temp = multi_x100 * ssc_ppm * p2_17;
++	temp = div_u64(temp, 100);
++	ssc->peak = div_u64(temp, 1000000);
++
++	ssc->step = div_u64((u64)ssc->peak * ssc_freq * p2_10,
++				VCO_REF_CLK_RATE);
++	ssc->mint = div_u64(multi_x100 * 4, 100) - 32;
++
++	gcd = dsi_12nm_gcd((u32)rate, (u32)VCO_REF_CLK_RATE);
++	ssc->frac_den = VCO_REF_CLK_RATE / gcd;
++
++	temp = (u64)rem1 * p2_17;
++	ssc->frac_quot = div_u64_rem(temp, VCO_REF_CLK_RATE, &rem2);
++	ssc->frac_rem = div_u64((u64)rem2 * ssc->frac_den,
++				VCO_REF_CLK_RATE);
++}
++
++static void dsi_12nm_commit_ssc(void __iomem *base,
++				const struct dsi_pll_12nm_ssc *ssc)
++{
++	writel(0x27, base + DSIPHY_SSC0);
++	writel(ssc->mint & 0xff, base + DSIPHY_SSC7);
++	writel((ssc->mint >> 8) & 0xff, base + DSIPHY_SSC8);
++	writel(ssc->peak & 0xff, base + DSIPHY_SSC1);
++	writel((ssc->peak >> 8) & 0xff, base + DSIPHY_SSC2);
++	writel((ssc->peak >> 16) & 0xf, base + DSIPHY_SSC3);
++	writel(ssc->step & 0xff, base + DSIPHY_SSC4);
++	writel((ssc->step >> 8) & 0xff, base + DSIPHY_SSC5);
++	writel((ssc->step >> 16) & 0x1f, base + DSIPHY_SSC6);
++	writel(ssc->frac_quot & 0xff, base + DSIPHY_SSC10);
++	writel((ssc->frac_quot >> 8) & 0xff, base + DSIPHY_SSC11);
++	writel(ssc->frac_rem & 0xff, base + DSIPHY_SSC12);
++	writel((ssc->frac_rem >> 8) & 0xff, base + DSIPHY_SSC13);
++	writel(ssc->frac_den & 0xff, base + DSIPHY_SSC14);
++	writel((ssc->frac_den >> 8) & 0xff, base + DSIPHY_SSC15);
++}
++
++static int dsi_pll_12nm_vco_set_rate(struct clk_hw *hw, unsigned long rate,
++				      unsigned long parent_rate)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	void __iomem *base = pll->phy->base;
++	struct dsi_pll_12nm_ssc ssc;
++	unsigned long target_freq, actual_rate;
++	u32 hsfreqrange, osc_freq_target, m_div, fsm_ovr;
++	u32 vco_ctrl;
++	u64 bitclk_mhz;
++
++	if (rate < VCO_MIN_RATE || rate > VCO_MAX_RATE)
++		return -EINVAL;
++
++	/*
++	 * TB-X505X fixed topology:
++	 *   byte  = VCO / 8 / 4 = VCO / 32
++	 *   pixel = VCO / 4 / 6 = VCO / 24
++	 */
++	/* The loop divider is a quarter-step multiplier from the 19.2 MHz ref. */
++	actual_rate = dsi_12nm_vco_quantize_rate(rate, &m_div);
++	target_freq = actual_rate / 8;
++	bitclk_mhz = div_u64((u64)target_freq * 2, 1000000);
++
++	hsfreqrange = dsi_12nm_hsfreqrange(target_freq);
++	osc_freq_target = target_freq <= 1000000000UL ? 1315 :
++			  target_freq <= 1500000000UL ? 1839 : 0;
++	fsm_ovr = (bitclk_mhz > 1500 && bitclk_mhz <= 2500) ? 0 : BIT(6);
++
++	/* Common PLL programming from Qualcomm's 12nm downstream driver. */
++	writel(0x01, base + DSIPHY_CTRL0);
++	writel(0x05, base + DSIPHY_PLL_CTRL);
++	writel(0x01, base + DSIPHY_SLEWRATE_DDL_LOOP_CTRL);
++	writel((hsfreqrange & 0x7f) | BIT(7), base + DSIPHY_HS_FREQ_RAN_SEL);
++	writel(osc_freq_target & 0x7f,
++	       base + DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_0);
++	writel((osc_freq_target >> 7) & 0x1f,
++	       base + DSIPHY_SLEWRATE_DDL_CYC_FRQ_ADJ_1);
++	writel(0x30, base + DSIPHY_PLL_INPUT_LOOP_DIV_RAT_CTRL);
++	writel(m_div & 0x3f, base + DSIPHY_PLL_LOOP_DIV_RATIO_0);
++	writel((m_div >> 6) & 0x3f, base + DSIPHY_PLL_LOOP_DIV_RATIO_1);
++	writel(0x60, base + DSIPHY_PLL_INPUT_DIV_PLL_OVR);
++	writel(0x05, base + DSIPHY_PLL_PROP_CHRG_PUMP_CTRL);
++	writel(0x00, base + DSIPHY_PLL_INTEG_CHRG_PUMP_CTRL);
++	writel(0x10, base + DSIPHY_PLL_GMP_CTRL_DIG_TST);
++	writel(0x03, base + DSIPHY_PLL_ANA_PROG_CTRL);
++	writel(0x50, base + DSIPHY_PLL_ANA_TST_LOCK_ST_OVR_CTRL);
++	writel(fsm_ovr, base + DSIPHY_SLEWRATE_FSM_OVR_CTRL);
++	writel(0x01, base + DSIPHY_PLL_PHA_ERR_CTRL_0);
++	writel(0x00, base + DSIPHY_PLL_PHA_ERR_CTRL_1);
++	writel(0xff, base + DSIPHY_PLL_LOCK_FILTER);
++	writel(0x03, base + DSIPHY_PLL_UNLOCK_FILTER);
++	writel(0x0c, base + DSIPHY_PLL_PRO_DLY_RELOCK);
++	writel(0x02, base + DSIPHY_PLL_LOCK_DET_MODE_SEL);
++
++	/* SDM439 downstream enables 5000 ppm / 31.5 kHz down-spread SSC. */
++	dsi_12nm_calc_ssc(actual_rate, &ssc);
++	dsi_12nm_commit_ssc(base, &ssc);
++
++	/* post_div_mux = /8: VCO_CTRL base 0x20, cpbias = 0. */
++	vco_ctrl = 0x20 | dsi_12nm_vco_range_bits(target_freq) | BIT(6);
++	writel(vco_ctrl, base + DSIPHY_PLL_VCO_CTRL);
++	writel(BIT(4), base + DSIPHY_PLL_CHAR_PUMP_BIAS_CTRL);
++
++	/* gp_div_mux = /4 (selector 2), then pixel divider = /6 (raw 5). */
++	writel((2 << 5) | 0x05, base + DSIPHY_PLL_CTRL);
++	writel(5, base + DSIPHY_SSC9);
++
++	wmb();
++	pll->vco_rate = actual_rate;
++
++	return 0;
++}
++
++static unsigned long dsi_pll_12nm_vco_recalc_rate(struct clk_hw *hw,
++					   unsigned long parent_rate)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	void __iomem *base = pll->phy->base;
++	u32 m_div;
++
++	if (pll->vco_rate)
++		return pll->vco_rate;
++
++	m_div = readl(base + DSIPHY_PLL_LOOP_DIV_RATIO_0) & 0x3f;
++	m_div |= (readl(base + DSIPHY_PLL_LOOP_DIV_RATIO_1) & 0x3f) << 6;
++	if (!m_div)
++		return 0;
++
++	return div_u64((u64)parent_rate * m_div, 4);
++}
++
++static int dsi_pll_12nm_vco_determine_rate(struct clk_hw *hw,
++					    struct clk_rate_request *req)
++{
++	req->rate = clamp_t(unsigned long, req->rate,
++			    VCO_MIN_RATE, VCO_MAX_RATE);
++	req->rate = dsi_12nm_vco_quantize_rate(req->rate, NULL);
++	return 0;
++}
++
++static int dsi_pll_12nm_vco_prepare(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 status;
++	int ret;
++
++	if (phy->pll_on)
++		return 0;
++
++	if (!pll->vco_rate) {
++		ret = dsi_pll_12nm_vco_set_rate(hw, VCO_MIN_RATE,
++						VCO_REF_CLK_RATE);
++		if (ret)
++			return ret;
++	}
++
++	writel(0x49, base + DSIPHY_SYS_CTRL);
++	wmb();
++	udelay(5);
++	writel(0xc9, base + DSIPHY_SYS_CTRL);
++	wmb();
++	udelay(50);
++
++	ret = readl_poll_timeout_atomic(base + DSIPHY_STAT0, status,
++					(status & BIT(1)),
++					DSI_PLL_POLL_DELAY_US,
++					DSI_PLL_POLL_TIMEOUT_US);
++	if (ret) {
++		DRM_DEV_ERROR(&phy->pdev->dev,
++			      "12nm DSI PLL failed to lock, STAT0=%#x\n", status);
++		return -EINVAL;
++	}
++
++	phy->pll_on = true;
++	return 0;
++}
++
++static int dsi_pll_12nm_vco_enable(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	if (!phy->pll_on)
++		return -EINVAL;
++
++	val = readl(base + DSIPHY_SSC0);
++	val |= BIT(6); /* GP_CLK_EN */
++	writel(val, base + DSIPHY_SSC0);
++	wmb();
++
++	/* Downstream enables HS TX after link clocks come up. */
++	dsi_12nm_hstx_ctrl(phy, true);
++
++	return 0;
++}
++
++static void dsi_pll_12nm_vco_disable(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	dsi_12nm_hstx_ctrl(phy, false);
++
++	val = readl(base + DSIPHY_SSC0);
++	val &= ~BIT(6);
++	writel(val, base + DSIPHY_SSC0);
++	wmb();
++}
++
++static void dsi_pll_12nm_vco_unprepare(struct clk_hw *hw)
++{
++	struct dsi_pll_12nm *pll = to_pll_12nm(hw);
++	struct msm_dsi_phy *phy = pll->phy;
++	void __iomem *base = phy->base;
++	u32 val;
++
++	if (!phy->pll_on)
++		return;
++
++	val = readl(base + DSIPHY_PLL_CTRL);
++	val &= ~0x03;
++	writel(val, base + DSIPHY_PLL_CTRL);
++	ndelay(500);
++
++	val = readl(base + DSIPHY_PLL_POWERUP_CTRL);
++	val &= ~BIT(0);
++	val |= BIT(1);
++	writel(val, base + DSIPHY_PLL_POWERUP_CTRL);
++	ndelay(500);
++	wmb();
++
++	phy->pll_on = false;
++}
++
++static const struct clk_ops clk_ops_dsi_pll_12nm_vco = {
++	.determine_rate = dsi_pll_12nm_vco_determine_rate,
++	.set_rate = dsi_pll_12nm_vco_set_rate,
++	.recalc_rate = dsi_pll_12nm_vco_recalc_rate,
++	.prepare = dsi_pll_12nm_vco_prepare,
++	.unprepare = dsi_pll_12nm_vco_unprepare,
++	.enable = dsi_pll_12nm_vco_enable,
++	.disable = dsi_pll_12nm_vco_disable,
++};
++
++static int pll_12nm_register(struct dsi_pll_12nm *pll,
++			     struct clk_hw **provided_clocks)
++{
++	struct device *dev = &pll->phy->pdev->dev;
++	char vco_name[32], byte_name[32], pixel_name[32];
++	struct clk_init_data vco_init = {
++		.parent_data = &(const struct clk_parent_data) {
++			.fw_name = "ref",
++		},
++		.num_parents = 1,
++		.name = vco_name,
++		.flags = CLK_IGNORE_UNUSED,
++		.ops = &clk_ops_dsi_pll_12nm_vco,
++	};
++	struct clk_hw *hw;
++	int ret;
++
++	snprintf(vco_name, sizeof(vco_name), "dsi%dvco_clk", pll->phy->id);
++	pll->clk_hw.init = &vco_init;
++
++	ret = devm_clk_hw_register(dev, &pll->clk_hw);
++	if (ret)
++		return ret;
++
++	/* Hardware: VCO / 8 post-divider / 4 byte divider. */
++	snprintf(byte_name, sizeof(byte_name), "dsi%dpllbyte", pll->phy->id);
++	hw = devm_clk_hw_register_fixed_factor_parent_hw(dev, byte_name,
++			&pll->clk_hw, CLK_SET_RATE_PARENT, 1, 32);
++	if (IS_ERR(hw))
++		return PTR_ERR(hw);
++	provided_clocks[DSI_BYTE_PLL_CLK] = hw;
++
++	/* Hardware: VCO / 4 GP divider / 6 pixel divider. */
++	snprintf(pixel_name, sizeof(pixel_name), "dsi%dpll", pll->phy->id);
++	hw = devm_clk_hw_register_fixed_factor_parent_hw(dev, pixel_name,
++			&pll->clk_hw, CLK_SET_RATE_PARENT, 1, 24);
++	if (IS_ERR(hw))
++		return PTR_ERR(hw);
++	provided_clocks[DSI_PIXEL_PLL_CLK] = hw;
++
++	return 0;
++}
++
++static int dsi_pll_12nm_init(struct msm_dsi_phy *phy)
++{
++	struct dsi_pll_12nm *pll;
++	int ret;
++
++	pll = devm_kzalloc(&phy->pdev->dev, sizeof(*pll), GFP_KERNEL);
++	if (!pll)
++		return -ENOMEM;
++
++	pll->phy = phy;
++
++	ret = pll_12nm_register(pll, phy->provided_clocks->hws);
++	if (ret) {
++		DRM_DEV_ERROR(&phy->pdev->dev,
++			      "failed to register 12nm DSI PLL: %d\n", ret);
++		return ret;
++	}
++
++	phy->vco_hw = &pll->clk_hw;
++	return 0;
++}
++
++static int dsi_12nm_phy_enable(struct msm_dsi_phy *phy,
++			       struct msm_dsi_phy_clk_request *clk_req)
++{
++	void __iomem *base = phy->base;
++
++	(void)clk_req;
++
++	/* Stock TB-X505X INX ILI9881C 12nm timing bytes:
++	 * [1b 0b 0c 07 05 09 07 0b]
++	 */
++	writel(BIT(0), base + DSIPHY_CTRL0);
++
++	writel(0x1b | BIT(7), base + HSTX_CLKLANE_HS0STATE_TIM_CTRL);
++	writel(0x0b | BIT(6), base + HSTX_CLKLANE_TRALSTATE_TIM_CTRL);
++	writel(0x0c | BIT(6), base + HSTX_CLKLANE_CLKPOSTSTATE_TIM_CTRL);
++	writel(0x07, base + HSTX_CLKLANE_REQSTATE_TIM_CTRL);
++
++	writel(0x05 | BIT(7), base + HSTX_DATALANE_HS0STATE_TIM_CTRL);
++	writel(0x09 | BIT(6), base + HSTX_DATALANE_TRAILSTATE_TIM_CTRL);
++	writel(0x07, base + HSTX_DATALANE_REQSTATE_TIM_CTRL);
++	writel(0x0b | BIT(6) | BIT(7),
++	       base + HSTX_DATALANE_EXITSTATE_TIM_CTRL);
++
++	writel(0x03, base + T_TA_GO_TIM_COUNT);
++	writel(0x01, base + T_TA_SURE_TIM_COUNT);
++	writel(0x85, base + REQ_DLY);
++
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE0);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE1);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE2);
++	writel(0x00, base + HSTX_READY_DLY_DATA_REV_CTRL_LANE3);
++	writel(0x00, base + HSTX_DATAREV_CTRL_CLKLANE);
++	wmb();
++
++	return 0;
++}
++
++static void dsi_12nm_phy_disable(struct msm_dsi_phy *phy)
++{
++	writel(BIT(0) | BIT(3), phy->base + DSIPHY_SYS_CTRL);
++	wmb();
++}
++
++static const struct regulator_bulk_data dsi_phy_12nm_regulators[] = {
++	{ .supply = "vcca" },
++};
++
++const struct msm_dsi_phy_cfg dsi_phy_12nm_cfgs = {
++	.regulator_data = dsi_phy_12nm_regulators,
++	.num_regulators = ARRAY_SIZE(dsi_phy_12nm_regulators),
++	.ops = {
++		.enable = dsi_12nm_phy_enable,
++		.disable = dsi_12nm_phy_disable,
++		.pll_init = dsi_pll_12nm_init,
++	},
++	.min_pll_rate = VCO_MIN_RATE,
++	.max_pll_rate = VCO_MAX_RATE,
++	.io_start = { 0x01a94400, 0x01a96400 },
++	.num_dsi_phy = 2,
++	.has_phy_regulator = false,
++	.has_phy_lane = false,
++};
+diff --git a/drivers/gpu/drm/msm/msm_fbdev.c b/drivers/gpu/drm/msm/msm_fbdev.c
+index fd19995b1..99177cb9e 100644
+--- a/drivers/gpu/drm/msm/msm_fbdev.c
++++ b/drivers/gpu/drm/msm/msm_fbdev.c
+@@ -58,7 +58,9 @@ static const struct fb_ops msm_fb_ops = {
+ 	.owner = THIS_MODULE,
+ 	__FB_DEFAULT_DEFERRED_OPS_RDWR(msm_fbdev),
+ 	DRM_FB_HELPER_DEFAULT_OPS,
+-	__FB_DEFAULT_DEFERRED_OPS_DRAW(msm_fbdev),
++	.fb_fillrect = msm_fbdev_defio_fillrect,
++	.fb_copyarea = msm_fbdev_defio_copyarea,
++	.fb_imageblit = msm_fbdev_defio_imageblit,
+ 	.fb_mmap = msm_fbdev_mmap,
+ 	.fb_destroy = msm_fbdev_fb_destroy,
+ };
+diff --git a/drivers/gpu/drm/msm/tbx_probe06.h b/drivers/gpu/drm/msm/tbx_probe06.h
+new file mode 100644
+index 000000000..8e08aa8ef
+--- /dev/null
++++ b/drivers/gpu/drm/msm/tbx_probe06.h
+@@ -0,0 +1,36 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TBX_PROBE06_H
++#define TBX_PROBE06_H
++#include <linux/atomic.h>
++#include <linux/ktime.h>
++#include <linux/of.h>
++#include <linux/printk.h>
++#include <linux/sched.h>
++
++/* Diagnostic counters only; never modify a driver/hardware state field. */
++static inline int tbx06_event(atomic_t *counter, int limit)
++{
++	if (atomic_read(counter) >= limit ||
++	    !of_machine_is_compatible("lenovo,tbx505x"))
++		return 0;
++	return atomic_inc_return(counter);
++}
++static inline bool tbx06_take(atomic_t *counter, int limit)
++{
++	int n = tbx06_event(counter, limit);
++	return n > 0 && n <= limit;
++}
++/* Same backend as vprintk_deferred(), using the exported vprintk_emit().
++ * Avoid synchronous legacy-console/fbcon recursion from imageblit/IRQ traces.
++ */
++static __printf(1, 2) void tbx06_log_deferred(const char *fmt, ...)
++{
++	va_list args;
++	va_start(args, fmt);
++	vprintk_emit(0, LOGLEVEL_SCHED, NULL, fmt, args);
++	va_end(args);
++}
++#define TBX06_LOG(fmt, ...) tbx06_log_deferred(KERN_INFO "TBX505X_TRACE: probe=06 " fmt \
++	" ns=%llu cpu=%u pid=%d\n", ##__VA_ARGS__, \
++	(unsigned long long)ktime_get_ns(), raw_smp_processor_id(), current->pid)
++#endif
+diff --git a/drivers/gpu/drm/msm/tbx_probe07.h b/drivers/gpu/drm/msm/tbx_probe07.h
+new file mode 100644
+index 000000000..8aadb52b8
+--- /dev/null
++++ b/drivers/gpu/drm/msm/tbx_probe07.h
+@@ -0,0 +1,28 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TBX_PROBE07_H
++#define TBX_PROBE07_H
++#include "tbx_probe06.h"
++struct mipi_dsi_host;
++struct drm_framebuffer;
++struct tbx07_dsi_sample {
++	u64 f1_ns, t1_ns, f2_ns, t2_ns;
++	u32 valid, fifo1, timeout1, fifo2, timeout2, status, intr, mask;
++	u32 ctrl, vid0, vid1, lanes, lane_ctrl, lane_swap, phyerr, ack, clk;
++	u32 hs_timer, lp_timer, eot, clkout, esc_rate, clear_ops;
++	u32 pll_stat, loop0, loop1, vco_ctrl, pll_ctrl, pixel_div, ssc0;
++	u32 pixel_cmd, pixel_cfg, byte_cmd, byte_cfg;
++	u32 phy_sys, hstx_clk, hstx0, hstx1, hstx2, hstx3;
++};
++#define TBX07_LOG(fmt, ...) tbx06_log_deferred(KERN_INFO "TBX505X_TRACE: probe=07 " fmt "\n", ##__VA_ARGS__)
++void msm_dsi_host_tbx07_read(struct mipi_dsi_host *host, struct tbx07_dsi_sample *r);
++#if IS_ENABLED(CONFIG_DRM_MSM_DPU)
++void msm_tbx07_video_stop(void);
++#else
++static inline void msm_tbx07_video_stop(void) { }
++#endif
++#if IS_ENABLED(CONFIG_DRM_FBDEV_EMULATION)
++void msm_tbx07_fb_sample(struct drm_framebuffer *fb, const char *where, u64 known_iova);
++#else
++static inline void msm_tbx07_fb_sample(struct drm_framebuffer *fb, const char *where, u64 known_iova) { }
++#endif
++#endif
+diff --git a/drivers/gpu/drm/msm/tbx_probe07_video.h b/drivers/gpu/drm/msm/tbx_probe07_video.h
+new file mode 100644
+index 000000000..7e75f7e09
+--- /dev/null
++++ b/drivers/gpu/drm/msm/tbx_probe07_video.h
+@@ -0,0 +1,446 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/* Included once by dpu_encoder_phys_vid.c; all added state is diagnostic. */
++#include <linux/hrtimer.h>
++#include <linux/workqueue.h>
++#include "tbx_probe07.h"
++#include "tbx_probe09.h"
++
++#define TBX07_MAX_RECORDS 128
++#define TBX07_MAX_TICKS 72
++#define TBX07_PERIOD_NS 500000ULL
++#define TBX07_WINDOW_NS 36000000ULL
++#define TBX09_FINE_PERIOD_NS 9000ULL
++#define TBX09_FINE_ARM_NS 130000ULL
++#define TBX09_FINE_WINDOW_NS 400000ULL
++#define TBX09_FINE_READ_BUDGET_NS 4000ULL
++#define TBX09_FINE_MAX_TICKS 32
++struct tbx09_control {
++	u64 begin_ns, end_ns;
++	u32 line, frame_end, line_end, src_addr, src_stride, ctl_top, ctl_flush;
++	u32 underruns, pending, valid;
++	struct tbx09_edge_sample after;
++};
++struct tbx07_video_record {
++	u64 begin_ns, end_ns;
++	u32 order, trigger, change, frame, line, frame_end, line_end;
++	u32 timing, cfg, irq_raw, irq_mask, underruns, ctl_top, ctl_flush;
++	u32 control, src_addr, src_stride, src_format, src_size;
++	u32 fine, pending;
++	u64 fine_end_ns, expanded_begin_ns;
++	u64 line_begin_ns, line_read_ns, line_end_begin_ns, line_end_read_ns;
++	struct tbx09_edge_sample edge;
++	struct tbx09_control clean;
++	u64 detected_ns;
++	u32 detected_fifo, detect_source;
++	u32 expanded_frame, expanded_line, expanded_frame_end, expanded_line_end;
++	struct tbx07_dsi_sample dsi;
++};
++static struct {
++	struct hrtimer timer;
++	struct work_struct emit;
++	struct dpu_encoder_phys *owner;
++	void __iomem *src;
++	bool initialized, consumed, capturing, ready;
++	u32 count, ticks, dropped, first_fault, first_frame, last_fifo, last_timeout, last_status;
++	u64 start_ns;
++	bool fine_active;
++	u32 fine_ticks, fine_records, fine_last_line, fine_stop_reason;
++	u32 first_overflow, coarse_ticks;
++	u64 fine_max_read_ns, fine_min_read_ns, fine_sum_read_ns;
++	u64 fine_max_total_ns, gate_max_read_ns;
++	u32 clean_line_mask, expanded_count;
++	struct tbx07_video_record record[TBX07_MAX_RECORDS];
++} tbx07_video;
++static DEFINE_RAW_SPINLOCK(tbx07_video_lock);
++
++/* Diagnostic stop reasons: 1 overflow (legacy), 2 line>18, 3 frame changed,
++ * 4 tick ceiling, 5 time ceiling, 6 compact-read budget, 7 unavailable.
++ * No reason changes hardware or any driver return value.
++ */
++static void tbx09_fine_locked(void)
++{
++	struct dpu_encoder_phys *p = tbx07_video.owner;
++	struct dpu_hw_intf *intf = p->hw_intf;
++	struct tbx07_video_record *r;
++	u32 frame, line;
++	u64 cost, gate_ns = ktime_get_ns();
++
++	tbx07_video.fine_ticks++;
++	frame = DPU_REG_READ(&intf->hw, 0xac);
++	/* Bracket the actual line read, not callback dispatch or deferred print. */
++	cost = ktime_get_ns();
++	line = DPU_REG_READ(&intf->hw, 0xb0);
++	if (frame && !tbx07_video.first_frame)
++		tbx07_video.first_frame = frame;
++	if ((frame != tbx07_video.first_frame && frame) || frame > 1) {
++		tbx07_video.fine_stop_reason = 3;
++		goto stop;
++	}
++	if (line > 18) {
++		tbx07_video.fine_stop_reason = 2;
++		goto stop;
++	}
++	if (tbx07_video.fine_ticks > TBX09_FINE_MAX_TICKS) {
++		tbx07_video.fine_stop_reason = 4;
++		goto stop;
++	}
++	if (ktime_get_ns() - tbx07_video.start_ns >= TBX09_FINE_WINDOW_NS) {
++		tbx07_video.fine_stop_reason = 5;
++		goto stop;
++	}
++	/* Actual frame/line progress gates storage; timer is only a wakeup.
++	 * No polling loop, wall-clock sleep, repeated reads to catch up or printk.
++	 */
++	if (!frame || line < 15) {
++		cost = ktime_get_ns() - gate_ns;
++		if (cost > tbx07_video.gate_max_read_ns)
++			tbx07_video.gate_max_read_ns = cost;
++		return;
++	}
++	if (tbx07_video.count == TBX07_MAX_RECORDS) {
++		tbx07_video.dropped++;
++		tbx07_video.fine_stop_reason = 4;
++		goto stop;
++	}
++	r = &tbx07_video.record[tbx07_video.count];
++	r->order = ++tbx07_video.count;
++	r->trigger = 5;
++	r->fine = 1;
++	r->begin_ns = gate_ns;
++	r->line_begin_ns = cost;
++	/* Upper bound includes bookkeeping after the line read: conservative. */
++	r->line_read_ns = ktime_get_ns();
++	r->frame = frame;
++	r->line = line;
++	msm_dsi_host_tbx09_fifo(p->dpu_kms->base.dsi[0]->host, &r->edge);
++	/* Fourth MMIO read brackets FIFO completion without a second frame read.
++	 * Only frame1/lines14..19 are eligible; a line rollover cannot be called
++	 * an exact line observation. Repeated same-line samples are retained.
++	 */
++	r->frame_end = frame;
++	r->line_end_begin_ns = ktime_get_ns();
++	r->line_end = DPU_REG_READ(&intf->hw, 0xb0);
++	r->line_end_read_ns = ktime_get_ns();
++	r->fine_end_ns = ktime_get_ns();
++	r->end_ns = r->fine_end_ns;
++	cost = r->fine_end_ns - r->begin_ns;
++	if (cost > tbx07_video.fine_max_read_ns)
++		tbx07_video.fine_max_read_ns = cost;
++	if (!tbx07_video.fine_records || cost < tbx07_video.fine_min_read_ns)
++		tbx07_video.fine_min_read_ns = cost;
++	tbx07_video.fine_sum_read_ns += cost;
++	tbx07_video.fine_records++;
++	tbx07_video.fine_last_line = line;
++	if (!r->edge.valid) {
++		tbx07_video.fine_stop_reason = 7;
++		goto stop;
++	}
++	r->detected_fifo = r->edge.fifo;
++	r->detected_ns = r->edge.fifo_ns;
++	r->detect_source = 1;
++	/* No legacy clean-control MMIO sweep in the horizontal-phase window. */
++	if (ktime_get_ns() - gate_ns > tbx07_video.fine_max_total_ns)
++		tbx07_video.fine_max_total_ns = ktime_get_ns() - gate_ns;
++	if ((r->detected_fifo & 0x44440000) && !tbx07_video.first_overflow) {
++		tbx07_video.first_overflow = r->order;
++		if (!tbx07_video.first_fault)
++			tbx07_video.first_fault = r->order;
++		/* Continue bounded phase observations through line18 after this edge.
++		 * The latched overflow is never cleared by this instrumentation. */
++		r->control = 1;
++		r->expanded_begin_ns = ktime_get_ns();
++		tbx07_video.expanded_count++;
++		r->expanded_frame = DPU_REG_READ(&intf->hw, 0xac);
++		r->expanded_line = DPU_REG_READ(&intf->hw, 0xb0);
++		msm_dsi_host_tbx10_control(p->dpu_kms->base.dsi[0]->host, &r->dsi);
++		r->timing = DPU_REG_READ(&intf->hw, 0);
++		r->cfg = DPU_REG_READ(&intf->hw, 4);
++		r->ctl_top = DPU_REG_READ(&p->hw_ctl->hw, 0x14);
++		r->ctl_flush = DPU_REG_READ(&p->hw_ctl->hw, 0x18);
++		r->underruns = atomic_read(&p->underrun_cnt);
++		r->pending = atomic_read(&p->pending_kickoff_cnt);
++		if (tbx07_video.src) {
++			r->src_addr = readl_relaxed(tbx07_video.src + 0x14);
++			r->src_stride = readl_relaxed(tbx07_video.src + 0x24);
++		}
++		r->expanded_frame_end = DPU_REG_READ(&intf->hw, 0xac);
++		r->expanded_line_end = DPU_REG_READ(&intf->hw, 0xb0);
++	}
++	if (cost > TBX09_FINE_READ_BUDGET_NS) {
++		tbx07_video.fine_stop_reason = 6;
++		tbx07_video.fine_active = false;
++	}
++	r->end_ns = ktime_get_ns();
++	return;
++stop:
++	tbx07_video.fine_active = false;
++}
++
++/* Caller owns the diagnostic lock; no existing driver lock/order changes. */
++static void tbx07_collect_locked(u32 trigger)
++{
++	struct dpu_encoder_phys *p = tbx07_video.owner;
++	struct tbx07_video_record *r;
++	struct dpu_hw_intf *intf;
++	struct dpu_hw_ctl *ctl;
++	u32 fifo, timeout, fault;
++
++	if (!tbx07_video.capturing || !p || !p->hw_intf || !p->hw_ctl ||
++	    !p->dpu_kms->base.dsi[0])
++		return;
++	if (tbx07_video.count == TBX07_MAX_RECORDS) {
++		tbx07_video.dropped++;
++		return;
++	}
++	r = &tbx07_video.record[tbx07_video.count];
++	r->order = ++tbx07_video.count;
++	r->trigger = trigger;
++	r->begin_ns = ktime_get_ns();
++	intf = p->hw_intf;
++	ctl = p->hw_ctl;
++	r->frame = DPU_REG_READ(&intf->hw, 0xac);
++	r->line = DPU_REG_READ(&intf->hw, 0xb0);
++	msm_dsi_host_tbx07_read(p->dpu_kms->base.dsi[0]->host, &r->dsi);
++	r->timing = DPU_REG_READ(&intf->hw, 0);
++	if (r->timing && r->frame && !tbx07_video.first_frame)
++		tbx07_video.first_frame = r->frame;
++	r->cfg = DPU_REG_READ(&intf->hw, 4);
++	r->irq_raw = readl_relaxed(p->dpu_kms->mmio + 0x14);
++	r->irq_mask = readl_relaxed(p->dpu_kms->mmio + 0x10);
++	r->underruns = atomic_read(&p->underrun_cnt);
++	r->ctl_top = DPU_REG_READ(&ctl->hw, 0x14);
++	r->ctl_flush = DPU_REG_READ(&ctl->hw, 0x18);
++	fifo = r->dsi.fifo1 | r->dsi.fifo2;
++	timeout = r->dsi.timeout1 | r->dsi.timeout2;
++	r->change = ((fifo & ~tbx07_video.last_fifo & 0x44440000) ? 1 : 0) |
++		((timeout & ~tbx07_video.last_timeout & 1) ? 2 : 0) |
++		((r->dsi.status != tbx07_video.last_status) ? 4 : 0);
++	fault = (fifo & 0xcccc4409) || timeout ||
++		(r->dsi.status & BIT(31)) || (r->dsi.clk & BIT(16));
++	if (r->dsi.valid && fault && !tbx07_video.first_fault) {
++		tbx07_video.first_fault = r->order;
++		r->control = 1;
++		if (tbx07_video.src) {
++			r->src_addr = readl_relaxed(tbx07_video.src + 0x14);
++			r->src_stride = readl_relaxed(tbx07_video.src + 0x24);
++			r->src_format = readl_relaxed(tbx07_video.src + 0x30);
++			r->src_size = readl_relaxed(tbx07_video.src);
++		}
++	}
++	tbx07_video.last_fifo = fifo;
++	tbx07_video.last_timeout = timeout;
++	tbx07_video.last_status = r->dsi.status;
++	r->frame_end = DPU_REG_READ(&intf->hw, 0xac);
++	r->line_end = DPU_REG_READ(&intf->hw, 0xb0);
++	r->end_ns = ktime_get_ns();
++}
++
++/* Only the closed, immutable buffer is emitted; no hardware is read here. */
++static void tbx07_emit_work(struct work_struct *work)
++{
++	u32 i;
++
++	TBX09_LOG("stage=video_buffer_begin records=%u ticks=%u dropped=%u first_fault=%u first_frame=%u period_ns=%llu start_ns=%llu packetizer_counters=NOT_EXPOSED",
++		tbx07_video.count, tbx07_video.ticks, tbx07_video.dropped,
++		tbx07_video.first_fault, tbx07_video.first_frame, TBX07_PERIOD_NS, tbx07_video.start_ns);
++	TBX09_LOG("stage=fine_summary records=%u ticks=%u period_ns=%llu arm_ns=%llu window_ns=%llu read_budget_ns=%llu min_read_ns=%llu sum_read_ns=%llu max_read_ns=%llu max_pre_expand_ns=%llu max_gate_ns=%llu stop_reason=%u first_overflow=%u expanded_count=%u requested_lines=15..18 repeated_lines=1 occupancy_counter=NOT_EXPOSED electrical_hs_active=NOT_EXPOSED",
++		tbx07_video.fine_records, tbx07_video.fine_ticks, TBX09_FINE_PERIOD_NS,
++		TBX09_FINE_ARM_NS, TBX09_FINE_WINDOW_NS, TBX09_FINE_READ_BUDGET_NS,
++		tbx07_video.fine_min_read_ns, tbx07_video.fine_sum_read_ns,
++		tbx07_video.fine_max_read_ns, tbx07_video.fine_max_total_ns,
++		tbx07_video.gate_max_read_ns, tbx07_video.fine_stop_reason,
++		tbx07_video.first_overflow, tbx07_video.expanded_count);
++	for (i = 0; i < tbx07_video.count; i++) {
++		const struct tbx07_video_record *r = &tbx07_video.record[i];
++		const struct tbx07_dsi_sample *s = &r->dsi;
++		if (r->fine) {
++			const struct tbx09_edge_sample *e = &r->edge;
++			const struct tbx09_control *c = &r->clean;
++			TBX09_LOG("stage=horizontal_observation order=%u frame=%u line=%u line_begin_ns=%llu line_read_ns=%llu line_end=%u line_end_begin_ns=%llu line_end_read_ns=%llu fifo=%x fifo_begin_ns=%llu fifo_end_ns=%llu lanes=%x lane_begin_ns=%llu lane_end_ns=%llu valid=%u clear_ops=%u physical_phase=NOT_EXPOSED",
++				r->order, r->frame, r->line, r->line_begin_ns, r->line_read_ns,
++				r->line_end, r->line_end_begin_ns, r->line_end_read_ns,
++				e->fifo, e->fifo_begin_ns, e->fifo_ns, e->lanes,
++				e->lane_begin_ns, e->lane_end_ns, e->valid, e->clear_ops);
++			TBX09_LOG("stage=fine_sample order=%u valid=%u begin_ns=%llu fine_end_ns=%llu end_ns=%llu frame=%u line=%u frame_cached=%u line_end=%u fifo=%08x fifo_ns=%llu clear_ops=%u detected_fifo=%x detected_ns=%llu detect_source=%u expanded=%u expanded_begin_ns=%llu",
++				r->order, e->valid, r->begin_ns, r->fine_end_ns, r->end_ns,
++				r->frame, r->line, r->frame_end, r->line_end, e->fifo, e->fifo_ns,
++				e->clear_ops, r->detected_fifo, r->detected_ns, r->detect_source,
++				r->control, r->expanded_begin_ns);
++			if (c->valid)
++				TBX09_LOG("stage=clean_control order=%u begin_ns=%llu end_ns=%llu line=%u frame_end=%u line_end=%u src_addr=%x src_stride=%x ctl_top=%x ctl_flush=%x underruns=%u pending=%u fifo_after=%x fifo_after_ns=%llu fifo_valid=%u clear_ops_after=%u",
++					r->order, c->begin_ns, c->end_ns, c->line, c->frame_end,
++					c->line_end, c->src_addr, c->src_stride, c->ctl_top,
++					c->ctl_flush, c->underruns, c->pending, c->after.fifo,
++					c->after.fifo_ns, c->after.valid, c->after.clear_ops);
++			if (!r->control)
++				continue;
++			TBX09_LOG("stage=expanded_window order=%u begin_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u",
++				r->order, r->expanded_begin_ns, r->end_ns, r->expanded_frame,
++				r->expanded_line, r->expanded_frame_end, r->expanded_line_end);
++			TBX09_LOG("stage=first_overflow_control order=%u valid=%u status=%x pll_stat=%x pixel_cmd=%x byte_cmd=%x timing=%x intf_cfg=%x ctl_top=%x ctl_flush=%x src_addr=%x src_stride=%x underruns=%u pending=%u",
++				r->order, s->valid, s->status, s->pll_stat, s->pixel_cmd,
++				s->byte_cmd, r->timing, r->cfg, r->ctl_top, r->ctl_flush,
++				r->src_addr, r->src_stride, r->underruns, r->pending);
++			continue; /* compact fields only: do not print unacquired full state */
++		}
++		TBX09_LOG("stage=video_sample order=%u trigger=%u change=%x valid=%u begin_ns=%llu end_ns=%llu frame=%u line=%u frame_end=%u line_end=%u fifo1=%08x timeout1=%x fifo2=%08x timeout2=%x f1_ns=%llu t1_ns=%llu f2_ns=%llu t2_ns=%llu status=%x intr=%x mask=%x ctrl=%x vid0=%x vid1=%x lane_status=%x lane_ctrl=%x lane_swap=%x phyerr=%x ack=%x clk=%x clear_ops=%u",
++			r->order, r->trigger, r->change, s->valid, r->begin_ns, r->end_ns,
++			r->frame, r->line, r->frame_end, r->line_end,
++			s->fifo1, s->timeout1, s->fifo2, s->timeout2,
++			s->f1_ns, s->t1_ns, s->f2_ns, s->t2_ns, s->status,
++			s->intr, s->mask, s->ctrl, s->vid0, s->vid1, s->lanes,
++			s->lane_ctrl, s->lane_swap, s->phyerr, s->ack, s->clk, s->clear_ops);
++		TBX09_LOG("stage=video_control order=%u hs_timer=%x lp_timer=%x eot=%x clkout=%x esc_rate_cached=%u pll_stat=%x loop0=%x loop1=%x vco_ctrl=%x pll_ctrl=%x pixel_div=%x ssc0=%x pixel_cmd=%x pixel_cfg=%x byte_cmd=%x byte_cfg=%x timing=%x intf_cfg=%x irq_raw=%x irq_mask=%x ctl_top=%x ctl_flush=%x fault_control=%u src_addr=%x src_stride=%x src_format=%x src_size=%x",
++			r->order, s->hs_timer, s->lp_timer, s->eot, s->clkout, s->esc_rate,
++			s->pll_stat, s->loop0, s->loop1, s->vco_ctrl, s->pll_ctrl,
++			s->pixel_div, s->ssc0, s->pixel_cmd, s->pixel_cfg,
++			s->byte_cmd, s->byte_cfg, r->timing, r->cfg,
++			r->irq_raw, r->irq_mask, r->ctl_top, r->ctl_flush, r->control,
++			r->src_addr, r->src_stride, r->src_format, r->src_size);
++		if (r->trigger != 3 || r->change || r->control)
++			TBX09_LOG("stage=video_lane order=%u phy_sys=%x hstx_clk=%x hstx0=%x hstx1=%x hstx2=%x hstx3=%x underruns=%u",
++				r->order, s->phy_sys, s->hstx_clk, s->hstx0, s->hstx1,
++				s->hstx2, s->hstx3, r->underruns);
++	}
++	TBX09_LOG("stage=video_buffer_end records=%u dropped=%u first_fault=%u ns=%llu",
++		tbx07_video.count, tbx07_video.dropped, tbx07_video.first_fault,
++		(unsigned long long)ktime_get_ns());
++}
++
++static enum hrtimer_restart tbx07_timer(struct hrtimer *timer)
++{
++	bool finish;
++	u64 overruns;
++
++	/* Natural-boundary holders disable local IRQs and perform bounded MMIO
++	 * only, so this cannot recurse on the interrupted CPU or sleep.
++	 */
++	raw_spin_lock(&tbx07_video_lock);
++	if (!tbx07_video.capturing) {
++		raw_spin_unlock(&tbx07_video_lock);
++		return HRTIMER_NORESTART;
++	}
++	if (tbx07_video.fine_active)
++		tbx09_fine_locked();
++	else {
++		tbx07_collect_locked(3);
++		tbx07_video.coarse_ticks++;
++	}
++	tbx07_video.ticks++;
++	finish = tbx07_video.coarse_ticks >= TBX07_MAX_TICKS ||
++		ktime_get_ns() - tbx07_video.start_ns >= TBX07_WINDOW_NS ||
++		(tbx07_video.first_frame && tbx07_video.count &&
++		 tbx07_video.record[tbx07_video.count - 1].frame >= tbx07_video.first_frame + 2);
++	if (finish) {
++		tbx07_video.capturing = false;
++		tbx07_video.ready = true;
++	}
++	overruns = finish ? 0 : hrtimer_forward_now(timer,
++		ns_to_ktime(tbx07_video.fine_active ? TBX09_FINE_PERIOD_NS : TBX07_PERIOD_NS));
++	if (overruns > 1)
++		tbx07_video.dropped += overruns - 1;
++	raw_spin_unlock(&tbx07_video_lock);
++	if (finish) {
++		schedule_work(&tbx07_video.emit);
++		return HRTIMER_NORESTART;
++	}
++	return HRTIMER_RESTART;
++}
++
++/* Lifecycle join for diagnostic work only; no hardware/driver state write. */
++void msm_tbx07_video_stop(void)
++{
++	unsigned long flags;
++	bool emit = false;
++
++	if (!READ_ONCE(tbx07_video.initialized))
++		return;
++	raw_spin_lock_irqsave(&tbx07_video_lock, flags);
++	if (tbx07_video.capturing) {
++		tbx07_video.capturing = false;
++		tbx07_video.ready = true;
++		emit = tbx07_video.count != 0;
++	}
++	raw_spin_unlock_irqrestore(&tbx07_video_lock, flags);
++	hrtimer_cancel(&tbx07_video.timer);
++	if (emit)
++		schedule_work(&tbx07_video.emit);
++}
++
++static void tbx07_video_release(struct drm_device *dev, void *data)
++{
++	msm_tbx07_video_stop();
++	cancel_work_sync(&tbx07_video.emit);
++	tbx07_video.initialized = false;
++	tbx07_video.owner = NULL;
++}
++
++static void tbx07_video_init(struct drm_device *dev, struct dpu_encoder_phys *p)
++{
++	if (tbx07_video.initialized || !of_machine_is_compatible("lenovo,tbx505x"))
++		return;
++	hrtimer_setup(&tbx07_video.timer, tbx07_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
++	INIT_WORK(&tbx07_video.emit, tbx07_emit_work);
++	if (drmm_add_action(dev, tbx07_video_release, NULL)) {
++		TBX09_LOG("stage=video_sampler_disabled reason=trace_cleanup_registration ns=%llu",
++			(unsigned long long)ktime_get_ns());
++		return; /* Original encoder construction result is unchanged. */
++	}
++	tbx07_video.owner = p;
++	tbx07_video.initialized = true;
++}
++
++static void tbx07_video_prepare(struct dpu_encoder_phys *p)
++{
++	unsigned long flags;
++	u32 i;
++
++	if (!tbx07_video.initialized || tbx07_video.consumed ||
++	    tbx07_video.owner != p || !p->hw_intf || !p->hw_ctl ||
++	    !p->dpu_kms->base.dsi[0])
++		return;
++	for (i = 0; i < p->dpu_kms->catalog->sspp_count; i++)
++		if (p->dpu_kms->catalog->sspp[i].id == SSPP_DMA0)
++			tbx07_video.src = p->dpu_kms->mmio + p->dpu_kms->catalog->sspp[i].base;
++	raw_spin_lock_irqsave(&tbx07_video_lock, flags);
++	tbx07_video.consumed = true;
++	tbx07_video.capturing = true;
++	tbx07_collect_locked(1); /* Pre-input baseline; timer not armed yet. */
++	raw_spin_unlock_irqrestore(&tbx07_video_lock, flags);
++}
++
++static void tbx07_video_start(struct dpu_encoder_phys *p)
++{
++	unsigned long flags;
++	bool arm = false;
++
++	if (!tbx07_video.initialized || tbx07_video.owner != p)
++		return;
++	raw_spin_lock_irqsave(&tbx07_video_lock, flags);
++	if (tbx07_video.capturing && !tbx07_video.start_ns) {
++		tbx07_video.start_ns = ktime_get_ns();
++		tbx07_collect_locked(2);
++		tbx07_video.fine_active = !(tbx07_video.last_fifo & 0x44440000);
++		if (!tbx07_video.fine_active) {
++			tbx07_video.first_overflow = tbx07_video.first_fault;
++			tbx07_video.fine_stop_reason = 1;
++		}
++		arm = true;
++	}
++	raw_spin_unlock_irqrestore(&tbx07_video_lock, flags);
++	if (arm)
++		hrtimer_start(&tbx07_video.timer, ns_to_ktime(TBX09_FINE_ARM_NS), HRTIMER_MODE_REL);
++}
++
++static void tbx07_video_vsync(struct dpu_encoder_phys *p)
++{
++	unsigned long flags;
++	if (!tbx07_video.initialized || tbx07_video.owner != p)
++		return;
++	/* Do not compete with compact first-frame reads using a full IRQ snapshot. */
++	if (READ_ONCE(tbx07_video.fine_active))
++		return;
++	raw_spin_lock_irqsave(&tbx07_video_lock, flags);
++	tbx07_collect_locked(4);
++	raw_spin_unlock_irqrestore(&tbx07_video_lock, flags);
++}
+diff --git a/drivers/gpu/drm/msm/tbx_probe08.h b/drivers/gpu/drm/msm/tbx_probe08.h
+new file mode 100644
+index 000000000..5e7317739
+--- /dev/null
++++ b/drivers/gpu/drm/msm/tbx_probe08.h
+@@ -0,0 +1,11 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TBX_PROBE08_H
++#define TBX_PROBE08_H
++#include "tbx_probe07.h"
++struct tbx08_edge_sample {
++	u64 fifo_ns, timeout_ns;
++	u32 valid, fifo, timeout, status, intr, lanes, clear_ops;
++};
++#define TBX08_LOG(fmt, ...) tbx06_log_deferred(KERN_INFO "TBX505X_TRACE: probe=08 " fmt "\n", ##__VA_ARGS__)
++void msm_dsi_host_tbx08_edge(struct mipi_dsi_host *host, struct tbx08_edge_sample *r);
++#endif
+diff --git a/drivers/gpu/drm/msm/tbx_probe09.h b/drivers/gpu/drm/msm/tbx_probe09.h
+new file mode 100644
+index 000000000..0f26e5db0
+--- /dev/null
++++ b/drivers/gpu/drm/msm/tbx_probe09.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef TBX_PROBE09_H
++#define TBX_PROBE09_H
++#include "tbx_probe07.h"
++struct tbx09_edge_sample {
++	u64 fifo_ns;
++	u32 valid, fifo, clear_ops;
++	u64 fifo_begin_ns, lane_begin_ns, lane_end_ns;
++	u32 lanes;
++};
++#define TBX09_LOG(fmt, ...) tbx06_log_deferred(KERN_INFO "TBX505X_TRACE: probe=10 " fmt "\n", ##__VA_ARGS__)
++void msm_dsi_host_tbx09_fifo(struct mipi_dsi_host *host, struct tbx09_edge_sample *r);
++void msm_dsi_host_tbx10_control(struct mipi_dsi_host *host, struct tbx07_dsi_sample *r);
++#endif
+diff --git a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+index 5a78cc1de..fd322b8e4 100644
+--- a/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
++++ b/drivers/gpu/drm/panel/msm89x7-generated/panel-inx-ili9881c-800p.c
+@@ -29,6 +29,7 @@ struct inx_ili9881c_800p {
+ 	struct drm_panel panel;
+ 	struct mipi_dsi_device *dsi;
+ 	struct gpio_desc *reset_gpio;
++	enum drm_panel_orientation orientation;
+ 	bool prepared;
+ };
+ 
+@@ -365,10 +366,19 @@ static int inx_ili9881c_800p_get_modes(struct drm_panel *panel,
+ 	return 1;
+ }
+ 
++static enum drm_panel_orientation
++inx_ili9881c_800p_get_orientation(struct drm_panel *panel)
++{
++	struct inx_ili9881c_800p *ctx = to_inx_ili9881c_800p(panel);
++
++	return ctx->orientation;
++}
++
+ static const struct drm_panel_funcs inx_ili9881c_800p_panel_funcs = {
+ 	.prepare = inx_ili9881c_800p_prepare,
+ 	.unprepare = inx_ili9881c_800p_unprepare,
+ 	.get_modes = inx_ili9881c_800p_get_modes,
++	.get_orientation = inx_ili9881c_800p_get_orientation,
+ };
+ 
+ static int inx_ili9881c_800p_bl_update_status(struct backlight_device *bl)
+@@ -444,6 +454,10 @@ static int inx_ili9881c_800p_probe(struct mipi_dsi_device *dsi)
+ 	ctx->dsi = dsi;
+ 	mipi_dsi_set_drvdata(dsi, ctx);
+ 
++	ret = of_drm_get_panel_orientation(dev->of_node, &ctx->orientation);
++	if (ret < 0)
++		return dev_err_probe(dev, ret, "Failed to get orientation\n");
++
+ 	dsi->lanes = 4;
+ 	dsi->format = MIPI_DSI_FMT_RGB888;
+ 	dsi->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
+diff --git a/drivers/soc/qcom/ubwc_config.c b/drivers/soc/qcom/ubwc_config.c
+index a7dcf298f..dff35ce80 100644
+--- a/drivers/soc/qcom/ubwc_config.c
++++ b/drivers/soc/qcom/ubwc_config.c
+@@ -250,6 +250,7 @@ static const struct of_device_id qcom_ubwc_configs[] __maybe_unused = {
+ 	{ .compatible = "qcom,msm8226", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8916", .data = &no_ubwc_data },
+ 	{ .compatible = "qcom,msm8917", .data = &no_ubwc_data },
++	{ .compatible = "qcom,sdm429", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8937", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8940", .data = &msm8937_data },
+ 	{ .compatible = "qcom,msm8929", .data = &no_ubwc_data },
