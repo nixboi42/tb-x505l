@@ -1,7 +1,8 @@
 # Install postmarketOS with these patches
 
-**These steps have not been tested on a tablet.** They combine the patches that ran on mine with the current
-postmarketOS instructions for this model. Read the whole page before you start.
+**Builds, but not yet tested on a tablet.** On 25 December 2026, steps 1 and 2 produced a complete install image. It
+contains the patched kernel and drivers, and its device tree matches the last one that ran on my tablet. Nothing from
+step 3 on has been tried with this image. Read the whole page before you start.
 
 postmarketOS was renamed Nura in 2026. The build tool is still called `pmbootstrap`.
 
@@ -44,6 +45,9 @@ pmbootstrap install
 ```
 
 The script stops if postmarketOS has moved past kernel 7.1.3. The patches would then need porting first.
+
+Use an x86-64 computer if you can. My test ran on an ARM machine, where the kernel's own `resolve_btfids` tool failed with
+`unknown type name '__u128'`. It needed that type added to `tools/include/linux/types.h` before it would build.
 
 ## 3. Flash the bootloader parts
 

@@ -52,7 +52,8 @@ You need an unlocked bootloader, a Linux computer and about an hour. Installing 
 
 Follow the [full guide](docs/INSTALL.md) for the commands, checks and way back to Android.
 
-**Not tested as written.** I no longer have the tablet at hand. The patches are the ones that ran on it, but this packaged version has not been installed on a device.
+**Builds, but not yet tested on a tablet.** The patches ran on mine, and this packaged version builds a complete install
+image. I no longer have the tablet at hand, so nobody has flashed that image yet.
 
 ## Also in this repository
 
