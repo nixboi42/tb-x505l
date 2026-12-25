@@ -67,4 +67,5 @@ sister model, whose power device tree and configuration are identical.
 
 ## License
 
-Kernel patches and the battery driver are GPL-2.0-only, like the kernel. No license has been chosen for the rest yet.
+[GPL-2.0-only](LICENSE), like the Linux kernel. The one exception is Google's
+[`mkdtboimg`](archive/2026-09-bringup-notes/scripts/mkdtboimg), which stays under Apache 2.0.
