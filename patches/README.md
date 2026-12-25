@@ -1,5 +1,8 @@
 # Kernel patches
 
+To build a kernel for the tablet, use the combined set in [install/patches](../install/patches) with the
+[install guide](../docs/INSTALL.md). This directory keeps the original patches and the unfinished work.
+
 Base: commit `15c904f9ffe013d23bbd71d3d2113b4e8ef12687` (`msm89x7/7.1.3`) in
 <https://github.com/msm89x7-mainline/linux>. Apply `01-board-base` first. It produces the tree that every
 other directory starts from. The directories are alternatives, not one long series.

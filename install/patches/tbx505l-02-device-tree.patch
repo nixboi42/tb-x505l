@@ -1,0 +1,66 @@
+diff --git a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+index 8e8c60b3942a60c2feefacf830b5b1ffad860f46..72a09dcfc2e513d38e4436532ea9c307313c8fc0 100644
+--- a/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
++++ b/arch/arm64/boot/dts/qcom/sdm429-lenovo-tbx505x.dts
+@@ -498,7 +498,7 @@ &mdss_dsi0 {
+ 
+ 	status = "okay";
+ 
+-	panel@0 {
++	panel: panel@0 {
+ 		compatible = "inx,ili9881c-800p";
+ 		reg = <0>;
+ 		rotation = <180>;
+@@ -531,3 +531,52 @@ panel_backlight_enable {
+ 		line-name = "panel-backlight-enable";
+ 	};
+ };
++
++/* SDM429 has only the four performance cores of MSM8937. */
++/delete-node/ &cpu0;
++/delete-node/ &cpu1;
++/delete-node/ &cpu2;
++/delete-node/ &cpu3;
++
++/ {
++	cpus {
++		cpu-map {
++			/delete-node/ cluster1;
++
++			cluster0 {
++				core0 {
++					cpu = <&cpu4>;
++				};
++				core1 {
++					cpu = <&cpu5>;
++				};
++				core2 {
++					cpu = <&cpu6>;
++				};
++				core3 {
++					cpu = <&cpu7>;
++				};
++			};
++		};
++	};
++
++	gpio-keys {
++		key-volup {
++			wakeup-source;
++		};
++	};
++};
++
++&blsp1_i2c3 {
++	touchscreen@5d {
++		panel = <&panel>;
++	};
++};
++
++&pm8953_resin {
++	wakeup-source;
++};
++
++&venus_mem {
++	status = "okay";
++};

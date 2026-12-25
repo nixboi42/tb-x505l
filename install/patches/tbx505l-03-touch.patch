@@ -1,0 +1,78 @@
+diff --git a/drivers/input/touchscreen/goodix.c b/drivers/input/touchscreen/goodix.c
+index f8798d11ec030fb5027c9bd9260021d092a88309..e8395d860e1d430685b4ad33c7f0f000f0fd5ba4 100644
+--- a/drivers/input/touchscreen/goodix.c
++++ b/drivers/input/touchscreen/goodix.c
+@@ -1118,6 +1118,35 @@ static int goodix_i2c_test(struct i2c_client *client)
+ 	return error;
+ }
+ 
++static int goodix_panel_off(struct drm_panel_follower *f)
++{
++	struct goodix_ts_data *ts = container_of(f, struct goodix_ts_data, panel_follower);
++
++	if (!ts->panel_irq_off) {
++		goodix_disable_irq(ts);
++		ts->panel_irq_off = true;
++		input_mt_sync_frame(ts->input_dev);
++		input_sync(ts->input_dev);
++	}
++	return 0;
++}
++
++static int goodix_panel_on(struct drm_panel_follower *f)
++{
++	struct goodix_ts_data *ts = container_of(f, struct goodix_ts_data, panel_follower);
++
++	if (ts->panel_irq_off) {
++		ts->panel_irq_off = false;
++		goodix_enable_irq(ts);
++	}
++	return 0;
++}
++
++static const struct drm_panel_follower_funcs goodix_panel_ops = {
++	.panel_prepared = goodix_panel_on,
++	.panel_unpreparing = goodix_panel_off,
++};
++
+ /**
+  * goodix_configure_dev - Finish device initialization
+  *
+@@ -1257,6 +1286,16 @@ static int goodix_configure_dev(struct goodix_ts_data *ts)
+ 		return error;
+ 	}
+ 
++	if (ts->client->irq && ts->irq_pin_access_method == IRQ_PIN_ACCESS_NONE &&
++	    device_property_present(&ts->client->dev, "panel")) {
++		ts->panel_follower.funcs = &goodix_panel_ops;
++		goodix_panel_off(&ts->panel_follower);
++		error = devm_drm_panel_add_follower(&ts->client->dev, &ts->panel_follower);
++		if (error)
++			return dev_err_probe(&ts->client->dev, error, "panel follower failed");
++		dev_info(&ts->client->dev, "Goodix IRQ follows panel power\n");
++	}
++
+ 	return 0;
+ }
+ 
+diff --git a/drivers/input/touchscreen/goodix.h b/drivers/input/touchscreen/goodix.h
+index 0d1e8a8d2cbaac713fdb89f64eb5622086bd312a..2e4bfdfb38ecf4ad0db7278283b61633ba80f456 100644
+--- a/drivers/input/touchscreen/goodix.h
++++ b/drivers/input/touchscreen/goodix.h
+@@ -3,6 +3,7 @@
+ #define __GOODIX_H__
+ 
+ #include <linux/gpio/consumer.h>
++#include <drm/drm_panel.h>
+ #include <linux/i2c.h>
+ #include <linux/input.h>
+ #include <linux/input/mt.h>
+@@ -74,6 +75,8 @@ struct goodix_chip_data {
+ };
+ 
+ struct goodix_ts_data {
++	struct drm_panel_follower panel_follower;
++	bool panel_irq_off;
+ 	struct i2c_client *client;
+ 	struct input_dev *input_dev;
+ 	struct input_dev *input_pen;

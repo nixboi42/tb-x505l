@@ -1,51 +1,69 @@
-# Linux and custom Android on the Lenovo Tab M10 HD (TB-X505L)
+# Linux on the Lenovo Tab M10 HD (TB-X505L)
 
-Mainline Linux (postmarketOS) bring-up, kernel patches, a battery driver, an Android kernel overclock and
-rescue tools for the Lenovo Tab M10 HD, 1st gen. SoC: Qualcomm SDM429. Older files call the tablet
-TB-X505X; it is a TB-X505L, and the power device tree and config of the two models are byte-identical.
+This project gets the tablet's real display, GPU, video decoder and battery readings working on a
+near-mainline Linux kernel (7.1.3), running postmarketOS. The chip is a Qualcomm SDM429.
 
-Linux work ran from September to 15 December 2026 and has ended. The tablet now runs LineageOS 17.1 with
-an overclocked community kernel.
+**[Install it on your tablet](docs/INSTALL.md)** · [Kernel patches](patches/README.md) · [Hardware notes](docs/DEVICE.md)
 
-## What works on Linux 7.1.3-msm89x7
+## What I added on top of mainline
 
-| Part | State |
-|---|---|
-| Display (MSM DRM, 12 nm DSI PHY, INX ILI9881C) | Works, installed permanently, three software reboots verified |
-| GPU | Works with freedreno, about 364 MHz measured maximum |
-| Battery level, charging status, current | Works: `tbx505x_qg_ro` v4, a read-only module |
-| Charging | Works on the PMI632 hardware defaults. No Linux driver controls it |
-| Video decode (Venus) | Works for H.264 through V4L2. Encoding does not |
-| Touch (Goodix), Wi-Fi | Work |
-| Suspend (s2idle) | RTC wake test passed |
-| Full SMB5 charger driver | **Unfinished and unsafe to run.** Stopped without a board schematic |
-| Battery temperature | Not implemented |
+The starting point was the community [msm89x7 kernel](https://github.com/msm89x7-mainline/linux), a fork of
+mainline that already booted this tablet with touch and Wi-Fi. The screen was only a fixed framebuffer left
+behind by the bootloader, with no brightness control or GPU.
 
-## Where things are
+| Added | Before | Now |
+|---|---|---|
+| Display: 12 nm DSI PHY driver, panel driver, three fixes | Bootloader framebuffer | Native 800x1280 at 60 Hz, with brightness |
+| GPU: enabled in the device tree | Off | Hardware rendering with freedreno |
+| Battery: new read-only driver | No battery information | Level, charging status, voltage, current |
+| Video: decoder memory enabled | Off | H.264 hardware decoding through V4L2 |
+| Touch: follows the panel's power state | Interrupts stayed on with the screen off | No touch interrupts while the screen is off |
+| Suspend: volume keys marked as wake sources | Power key, clock and cover only | Volume keys added |
 
-| Path | Contents |
-|---|---|
-| [docs/DEVICE.md](docs/DEVICE.md) | Hardware, root causes, Android setup, recovery |
-| [docs/FIRMWARE_SOURCES.md](docs/FIRMWARE_SOURCES.md) | Where to get the files that are not included here |
-| [patches/](patches/README.md) | Kernel patches, with the base commit and order |
-| [drivers/battery-qg-readonly/](drivers/battery-qg-readonly/README.md) | Source of the final battery driver |
-| [android/cpu-oc-tooling/](android/cpu-oc-tooling/) | Builds the 2304 MHz / 75 Hz boot image from the community r8 image |
-| [android/fastboot-rescue-tools/](android/fastboot-rescue-tools/) | Python fastboot client, sparse unpacker, RAM-boot rescue images |
-| [hardware/power-button/](hardware/power-button/) | 3D-printable power key. Dimensions are estimates |
-| [research/](research/) | Reports, scripts and results of each experiment |
-| [archive/](archive/) | September notes and battery drafts, superseded |
+Not working: speakers and cameras were never set up, video encoding fails, there is no battery temperature,
+and Firefox does not use the video decoder. Charging works, but the hardware runs it on its own. The
+[charger driver](patches/04-charger-port-unfinished) is unfinished and unsafe to use.
 
-## Before you use anything here
+## How it works
 
-- Flashing can brick the tablet. Back up `modemst1`, `modemst2`, `fsg` and `persist` first; they are unique to each unit.
-- The overclock runs close to the vendor voltage limit and was tested on one tablet only.
-- Research files are records. Their paths, hashes and commands describe the original machines.
+**Boot.** Lenovo's bootloader starts [lk2nd](https://github.com/msm8916-mainline/lk2nd), a second bootloader.
+lk2nd recognizes the tablet, then loads the kernel, initramfs and device tree from the postmarketOS boot partition.
 
-LAN addresses, MAC addresses, UUIDs, home paths and the serial number were replaced with placeholders, so
-checksums listed in a report may not match the copy of a text file stored here.
+**Display.** Pixels go from the display controller through the DSI block and its PHY to an INX ILI9881C panel.
+The kernel had no driver for the SDM429's 12 nm PHY, so I ported one from Qualcomm's Android code. Getting a picture took three fixes:
 
-Not included: Lenovo and Qualcomm firmware, boot images, built modules, raw logs and device backups.
+1. Modules were built with a mismatched `struct module` layout. A newer `pahole` fixed that.
+2. The driver dropped its clock vote between panel commands, which left the pixel clock stuck. It now keeps the vote while the panel is on.
+3. Three PHY timing values had been copied wrong: `50/90/70` instead of `05/09/07`. Correcting them gave a stable image.
+
+**Battery.** The PMI632 power chip counts charge in hardware. The driver reads that counter, adds it up over
+time, and corrects drift using the battery voltage. It never writes to the chip, so it cannot affect charging.
+
+**Video, touch and suspend** are small changes: a few device tree lines, plus a Goodix touch patch that turns
+its interrupt off with the panel.
+
+## Get it working on your device
+
+You need an unlocked bootloader, a Linux computer and about an hour. Installing erases the tablet.
+
+1. Back up the tablet, including its stock `boot` and `dtbo` partitions.
+2. Run [`install/prepare-pmaports.sh`](install/prepare-pmaports.sh) to add these patches to the postmarketOS build.
+3. Build and flash with `pmbootstrap`.
+
+Follow the [full guide](docs/INSTALL.md) for the commands, checks and way back to Android.
+
+**Not tested as written.** I no longer have the tablet at hand. The patches are the ones that ran on it, but this packaged version has not been installed on a device.
+
+## Also in this repository
+
+- [android/](android/): CPU overclock and 75 Hz tooling for Android, plus fastboot rescue tools
+- [hardware/power-button/](hardware/power-button/): 3D-printable power key
+- [research/](research/) and [archive/](archive/): experiment records and older drafts. Their commands describe the original machines
+- [docs/FIRMWARE_SOURCES.md](docs/FIRMWARE_SOURCES.md): where to get firmware, which is not included here
+
+The Linux work ended in December 2026, and my tablet now runs LineageOS. Older files say TB-X505X. That is the
+sister model, whose power device tree and configuration are identical.
 
 ## License
 
-Kernel patches and the battery module are GPL-2.0-only, like the kernel. No license has been chosen for the rest yet.
+Kernel patches and the battery driver are GPL-2.0-only, like the kernel. No license has been chosen for the rest yet.
